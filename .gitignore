@@ -74,3 +74,6 @@ Desktop.ini
 /docs/product/SmartTimetable_Specification_*.md
 /docs/product/conflict-report.md
 /docs/product/roadmap.md
+/docs/product/business-decisions.md
+/docs/scheduling/rules-catalogue.md
+/docs/database/database-design.md
