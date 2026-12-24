@@ -2,7 +2,7 @@
 
 An offline-first application that helps a high school create, review and publish its weekly timetable.
 
-> **Status:** design phase. The business rules, architecture and database design are complete. The application code has not been started, so there is nothing to install yet.
+> **Status:** early development. The business rules, architecture and database design are complete, and the solution structure is in place. There is no usable feature yet.
 
 ## Planned features
 
@@ -45,12 +45,21 @@ The solver only creates drafts. A person always reviews, approves and publishes 
 
 The reasons behind these choices are in the [architecture decision records](docs/architecture/decisions.md).
 
+## Build and test
+
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), version 10.0.400 or later.
+
+```powershell
+dotnet build -c Release
+dotnet test -c Release
+```
+
 ## Roadmap
 
 | Sprint | Goal | Status |
 |---|---|---|
-| 0 | Business rules, architecture and database design | In progress |
-| 1 | Solution setup and CI | Planned |
+| 0 | Business rules, architecture and database design | Done |
+| 1 | Solution setup and CI | In progress |
 | 2 | Solver prototype and benchmark | Planned |
 | 3 | Accounts and permissions | Planned |
 | 4 | School data and teaching assignments | Planned |
