@@ -1,2 +1,63 @@
 # SmartTimetable
-A software for managing and draw up timetables for schools.
+
+An offline-first application that helps a high school create, review and publish its weekly timetable.
+
+> **Status:** design phase. The business rules, architecture and database design are complete. The application code has not been started, so there is nothing to install yet.
+
+## Planned features
+
+- Manage teachers, classes, subjects, rooms, sessions and teaching assignments.
+- Import school data from Excel.
+- Generate a draft timetable automatically with a constraint solver.
+- Edit drafts in a grid with clash detection, lesson swapping and an unscheduled tray.
+- Review, approve and publish timetables, with a full version history.
+- Export and print timetables by class and by teacher.
+- Let teachers submit Teacher Requests (scheduling adjustments) for the Academic Manager to review.
+- Run on one Windows PC without Internet access, with optional access over the school network.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[School data] --> S[Solver]
+    R[School rules] --> S
+    T[Approved teacher constraints] --> S
+    S --> V[Independent validator]
+    V --> D[Draft]
+    D --> E[Review and approval]
+    E -->|Returned with a reason| D
+    E --> P[Published version]
+```
+
+The solver only creates drafts. A person always reviews, approves and publishes the timetable, and a published version is never edited.
+
+## Technology
+
+| Area | Choice |
+|---|---|
+| Frontend | Angular, TypeScript |
+| Backend | ASP.NET Core Web API, C# |
+| Database | SQLite, Entity Framework Core |
+| Scheduling | Google OR-Tools CP-SAT |
+| Tests | xUnit, Angular test tooling |
+| Deployment | Windows Service, Inno Setup |
+| CI | GitHub Actions |
+
+The reasons behind these choices are in the [architecture decision records](docs/architecture/decisions.md).
+
+## Roadmap
+
+| Sprint | Goal | Status |
+|---|---|---|
+| 0 | Business rules, architecture and database design | In progress |
+| 1 | Solution setup and CI | Planned |
+| 2 | Solver prototype and benchmark | Planned |
+| 3 | Accounts and permissions | Planned |
+| 4 | School data and teaching assignments | Planned |
+| 5 | Excel import | Planned |
+| 6 | Automatic scheduling | Planned |
+| 7 | Timetable editing | Planned |
+| 8 | Approval, publication and export (first demo) | Planned |
+| 9 | Teacher Requests | Planned |
+| 10 | Windows installer, backup and restore | Planned |
+| 11 | Pilot at a school | Planned |
