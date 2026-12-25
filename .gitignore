@@ -24,6 +24,7 @@ yarn-error.log*
 # End-to-end test output
 playwright-report/
 test-results/
+__screenshots__/
 
 # ---- Local data: may contain personal data, never commit ----
 /data/
@@ -57,11 +58,12 @@ appsettings.*.Local.json
 *.user
 *.suo
 *.rsuser
-.vscode/*
-!.vscode/extensions.json
-!.vscode/launch.json
-!.vscode/tasks.json
-!.vscode/settings.json
+**/.vscode/*
+!**/.vscode/extensions.json
+!**/.vscode/launch.json
+!**/.vscode/tasks.json
+!**/.vscode/settings.json
+.history/
 .claude/settings.local.json
 
 # ---- Operating system / Office ----

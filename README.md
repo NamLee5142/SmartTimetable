@@ -47,12 +47,26 @@ The reasons behind these choices are in the [architecture decision records](docs
 
 ## Build and test
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), version 10.0.400 or later.
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), version 10.0.400 or later, and [Node.js](https://nodejs.org) 22.22.3+, 24.15+ or 26+.
+
+Backend:
 
 ```powershell
 dotnet build -c Release
 dotnet test -c Release
 ```
+
+Frontend:
+
+```powershell
+cd src/frontend/smarttimetable-web
+npm ci
+npm run build
+npm test -- --watch=false
+npm start
+```
+
+`npm start` serves the frontend at <http://localhost:4200>.
 
 ## Roadmap
 
