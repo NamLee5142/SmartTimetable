@@ -1,5 +1,6 @@
 using Serilog;
 using SmartTimetable.Api.Logging;
+using SmartTimetable.Infrastructure.Persistence;
 using SmartTimetable.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,7 +9,8 @@ builder.Services.AddSingleton(provider => DataPaths.Resolve(
     provider.GetRequiredService<IConfiguration>()["Storage:DataDirectory"],
     builder.Environment.ContentRootPath));
 builder.Services.AddLocalLogging();
-builder.Services.AddHealthChecks();
+builder.Services.AddPersistence();
+builder.Services.AddHealthChecks().AddDbContextCheck<SmartTimetableDbContext>();
 
 var app = builder.Build();
 
@@ -18,4 +20,5 @@ app.UseSerilogRequestLogging(options =>
 
 app.MapHealthChecks("/health");
 
-app.Run();
+await app.Services.MigrateDatabaseAsync();
+await app.RunAsync();

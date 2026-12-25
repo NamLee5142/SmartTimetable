@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 
 namespace SmartTimetable.IntegrationTests;
 
@@ -14,6 +15,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public void DeleteDataDirectory()
     {
+        // Pooled connections keep the database file open
+        SqliteConnection.ClearAllPools();
+
         if (Directory.Exists(DataDirectory))
         {
             Directory.Delete(DataDirectory, recursive: true);

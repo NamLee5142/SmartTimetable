@@ -7,6 +7,8 @@ public sealed class DataPaths
 
     public string Root { get; }
 
+    public string Database => Path.Combine(Root, "smarttimetable.db");
+
     public string Logs => Path.Combine(Root, "logs");
 
     /// <param name="configuredDirectory">

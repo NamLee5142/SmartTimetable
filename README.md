@@ -64,7 +64,14 @@ Run the API, then open <http://localhost:5080/health>, which answers `Healthy`:
 dotnet run --project src/backend/SmartTimetable.Api
 ```
 
-The API listens on this computer only. Log files are written to `data/logs` during development and to `C:\ProgramData\SmartTimetable\logs` otherwise. Set `Storage:DataDirectory` to use another folder.
+The API listens on this computer only. The database and log files are kept in `data` during development and in `C:\ProgramData\SmartTimetable` otherwise. Set `Storage:DataDirectory` to use another folder. The database is created and upgraded when the API starts.
+
+Create a migration after changing the data model:
+
+```powershell
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/backend/SmartTimetable.Infrastructure --output-dir Persistence/Migrations
+```
 
 Frontend:
 
