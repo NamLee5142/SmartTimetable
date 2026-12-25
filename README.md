@@ -1,5 +1,7 @@
 # SmartTimetable
 
+[![CI](https://github.com/NamLee5142/SmartTimetable/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NamLee5142/SmartTimetable/actions/workflows/ci.yml)
+
 An offline-first application that helps a high school create, review and publish its weekly timetable.
 
 > **Status:** early development. The business rules, architecture and database design are complete, and the solution structure is in place. There is no usable feature yet.

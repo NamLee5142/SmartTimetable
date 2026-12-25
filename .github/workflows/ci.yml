@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**", "release/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push cancels the older run of the same branch or pull request
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    # The product runs on Windows, so it is tested on Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore SmartTimetable.sln
+      - name: Check formatting
+        run: dotnet format SmartTimetable.sln --no-restore --verify-no-changes
+      - name: Build
+        run: dotnet build SmartTimetable.sln -c Release --no-restore
+      - name: Test
+        run: dotnet test SmartTimetable.sln -c Release --no-build
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NG_CLI_ANALYTICS: false
+    defaults:
+      run:
+        working-directory: src/frontend/smarttimetable-web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: src/frontend/smarttimetable-web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Check formatting
+        run: npm run format:check
+      - name: Test
+        run: npm test -- --watch=false
+      - name: Build
+        run: npm run build
