@@ -58,6 +58,14 @@ dotnet build -c Release
 dotnet test -c Release
 ```
 
+Run the API, then open <http://localhost:5080/health>, which answers `Healthy`:
+
+```powershell
+dotnet run --project src/backend/SmartTimetable.Api
+```
+
+The API listens on this computer only. Log files are written to `data/logs` during development and to `C:\ProgramData\SmartTimetable\logs` otherwise. Set `Storage:DataDirectory` to use another folder.
+
 Frontend:
 
 ```powershell

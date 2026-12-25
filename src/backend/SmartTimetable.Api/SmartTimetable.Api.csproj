@@ -6,4 +6,8 @@
     <ProjectReference Include="../SmartTimetable.Scheduling/SmartTimetable.Scheduling.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+
 </Project>
