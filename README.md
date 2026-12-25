@@ -1,8 +1,10 @@
 # SmartTimetable
 
+[![CI](https://github.com/NamLee5142/SmartTimetable/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NamLee5142/SmartTimetable/actions/workflows/ci.yml)
+
 An offline-first application that helps a high school create, review and publish its weekly timetable.
 
-> **Status:** design phase. The business rules, architecture and database design are complete. The application code has not been started, so there is nothing to install yet.
+> **Status:** early development. The business rules, architecture and database design are complete, and the solution structure is in place. There is no usable feature yet.
 
 ## Planned features
 
@@ -45,12 +47,50 @@ The solver only creates drafts. A person always reviews, approves and publishes 
 
 The reasons behind these choices are in the [architecture decision records](docs/architecture/decisions.md).
 
+## Build and test
+
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), version 10.0.400 or later, and [Node.js](https://nodejs.org) 22.22.3+, 24.15+ or 26+.
+
+Backend:
+
+```powershell
+dotnet build -c Release
+dotnet test -c Release
+```
+
+Run the API, then open <http://localhost:5080/health>, which answers `Healthy`:
+
+```powershell
+dotnet run --project src/backend/SmartTimetable.Api
+```
+
+The API listens on this computer only. The database and log files are kept in `data` during development and in `C:\ProgramData\SmartTimetable` otherwise. Set `Storage:DataDirectory` to use another folder. The database is created and upgraded when the API starts.
+
+Create a migration after changing the data model:
+
+```powershell
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/backend/SmartTimetable.Infrastructure --output-dir Persistence/Migrations
+```
+
+Frontend:
+
+```powershell
+cd src/frontend/smarttimetable-web
+npm ci
+npm run build
+npm test -- --watch=false
+npm start
+```
+
+`npm start` serves the frontend at <http://localhost:4200>.
+
 ## Roadmap
 
 | Sprint | Goal | Status |
 |---|---|---|
-| 0 | Business rules, architecture and database design | In progress |
-| 1 | Solution setup and CI | Planned |
+| 0 | Business rules, architecture and database design | Done |
+| 1 | Solution setup and CI | In progress |
 | 2 | Solver prototype and benchmark | Planned |
 | 3 | Accounts and permissions | Planned |
 | 4 | School data and teaching assignments | Planned |
