@@ -90,8 +90,8 @@ npm start
 | Sprint | Goal | Status |
 |---|---|---|
 | 0 | Business rules, architecture and database design | Done |
-| 1 | Solution setup and CI | In progress |
-| 2 | Solver prototype and benchmark | Planned |
+| 1 | Solution setup and CI | Done |
+| 2 | Solver prototype and benchmark | In progress |
 | 3 | Accounts and permissions | Planned |
 | 4 | School data and teaching assignments | Planned |
 | 5 | Excel import | Planned |
