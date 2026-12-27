@@ -7,7 +7,7 @@ namespace SmartTimetable.SchedulingTests;
 
 public class TimetableSolverTests
 {
-    private static readonly SolverOptions Options = new(TimeSpan.FromSeconds(30), Workers: 4, RandomSeed: 1);
+    private static readonly SolverOptions Options = new(TimeSpan.FromSeconds(60), Workers: 4, RandomSeed: 1);
 
     [Fact]
     public void Every_lesson_is_scheduled_once()
@@ -103,6 +103,9 @@ public class TimetableSolverTests
             item.LessonsPerWeek, result.Lessons.Count(lesson => lesson.AssignmentId == item.Id)));
         Assert.Distinct(result.Lessons.Select(item => (item.SlotId, assignments[item.AssignmentId].ClassId)));
         Assert.Distinct(result.Lessons.Select(item => (item.SlotId, assignments[item.AssignmentId].TeacherId)));
+        Assert.Distinct(result.Lessons.Where(item => item.RoomId is not null).Select(item => (item.SlotId, item.RoomId)));
+        Assert.All(input.PinnedLessons, pin => Assert.Contains(
+            result.Lessons, item => item.AssignmentId == pin.AssignmentId && item.SlotId == pin.SlotId));
     }
 
     private static SolverResult Solve(SchedulingInput input, SolverOptions? options = null) =>

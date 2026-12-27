@@ -18,7 +18,8 @@ public enum SolverStatus
     ModelInvalid,
 }
 
-public sealed record ScheduledLesson(long AssignmentId, long SlotId);
+/// <param name="RoomId">Empty when the lesson needs no room.</param>
+public sealed record ScheduledLesson(long AssignmentId, long SlotId, long? RoomId);
 
 /// <param name="Lessons">Empty unless the status is optimal or feasible.</param>
 public sealed record SolverResult(
