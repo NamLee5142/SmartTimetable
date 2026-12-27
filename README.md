@@ -4,7 +4,7 @@
 
 An offline-first application that helps a high school create, review and publish its weekly timetable.
 
-> **Status:** early development. The business rules, architecture and database design are complete, and the solution structure is in place. There is no usable feature yet.
+> **Status:** early development. The solver prototype creates valid timetables for generated schools of up to 80 classes. There is no usable application yet.
 
 ## Planned features
 
@@ -85,13 +85,31 @@ npm start
 
 `npm start` serves the frontend at <http://localhost:4200>.
 
+## Solver benchmark
+
+The solver prototype was measured with generated schools, five for each size, in two runs. The independent validator found no violation of a mandatory rule in any timetable.
+
+| Classes | Lessons per week | Time | Peak memory |
+|---:|---:|---:|---:|
+| 40 | 920 | 1.4–3.7 s | 121 MB |
+| 60 | 1,380 | 1.8–3.2 s | 170 MB |
+| 80 | 1,840 | 2.3–3.8 s | 214 MB |
+
+Measured on 2026-12-27 with an Intel Core i7-12700H and 4 solver workers. These numbers cover mandatory rules only. Optimizing for preferences will take longer, and real school data may be harder than generated data.
+
+Run it again, where `4` is the number of solver workers:
+
+```powershell
+dotnet run -c Release --project tests/SmartTimetable.Benchmarks -- 4
+```
+
 ## Roadmap
 
 | Sprint | Goal | Status |
 |---|---|---|
 | 0 | Business rules, architecture and database design | Done |
-| 1 | Solution setup and CI | In progress |
-| 2 | Solver prototype and benchmark | Planned |
+| 1 | Solution setup and CI | Done |
+| 2 | Solver prototype and benchmark | Done |
 | 3 | Accounts and permissions | Planned |
 | 4 | School data and teaching assignments | Planned |
 | 5 | Excel import | Planned |

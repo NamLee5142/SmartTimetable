@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../SmartTimetable.SchedulingTests/Data/SchoolGenerator.cs" Link="SchoolGenerator.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/backend/SmartTimetable.Domain/SmartTimetable.Domain.csproj" />
+    <ProjectReference Include="../../src/backend/SmartTimetable.Scheduling/SmartTimetable.Scheduling.csproj" />
+  </ItemGroup>
+
+</Project>

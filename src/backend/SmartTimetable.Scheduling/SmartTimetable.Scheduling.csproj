@@ -5,4 +5,8 @@
     <ProjectReference Include="../SmartTimetable.Domain/SmartTimetable.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Google.OrTools" />
+  </ItemGroup>
+
 </Project>
