@@ -92,6 +92,7 @@ public class TimetableSolverTests
     [Theory]
     [InlineData(20)]
     [InlineData(40)]
+    [InlineData(80)]
     public void A_generated_school_gets_a_timetable_without_clashes(int classCount)
     {
         var input = SchoolGenerator.Create(classCount, seed: 1);
