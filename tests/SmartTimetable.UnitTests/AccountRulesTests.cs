@@ -33,6 +33,15 @@ public class AccountRulesTests
         Assert.Equal(expected, AccountRules.CheckNewPassword(password, "lan.nguyen"));
 
     [Fact]
+    public void Roles()
+    {
+        Assert.Null(AccountRules.CheckRoles([RoleCodes.Teacher, RoleCodes.Principal]));
+        Assert.Equal("required", AccountRules.CheckRoles(null));
+        Assert.Equal("required", AccountRules.CheckRoles([]));
+        Assert.Equal("unknown", AccountRules.CheckRoles([RoleCodes.Teacher, "OWNER"]));
+    }
+
+    [Fact]
     public void Overlong_values_are_rejected()
     {
         Assert.Equal("length", AccountRules.CheckUsername(new string('a', 51)));

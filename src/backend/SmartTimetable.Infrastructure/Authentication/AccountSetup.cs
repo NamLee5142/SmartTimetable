@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using SmartTimetable.Domain.Identity;
+using SmartTimetable.Infrastructure.Audit;
 using SmartTimetable.Infrastructure.Storage;
 
 namespace SmartTimetable.Infrastructure.Authentication;
@@ -20,7 +21,10 @@ public static class AccountSetup
         services.TryAddSingleton(TimeProvider.System);
         services.Configure<PasswordHasherOptions>(options => options.IterationCount = HashIterations);
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.AddScoped<AuditTrail>();
+        services.AddScoped<AuditLogReader>();
         services.AddScoped<AccountService>();
+        services.AddScoped<UserService>();
 
         // The keys are kept with the data, so a restart of the service does not sign everybody out
         var protection = services.AddDataProtection().SetApplicationName("SmartTimetable");

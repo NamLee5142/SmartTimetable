@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SmartTimetable.Domain.Auditing;
 using SmartTimetable.Domain.Identity;
+using SmartTimetable.Infrastructure.Audit;
 using SmartTimetable.Infrastructure.Persistence;
 
 namespace SmartTimetable.Infrastructure.Authentication;
@@ -10,6 +11,7 @@ namespace SmartTimetable.Infrastructure.Authentication;
 public sealed class AccountService(
     SmartTimetableDbContext context,
     IPasswordHasher<User> hasher,
+    AuditTrail audit,
     TimeProvider clock)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -134,12 +136,6 @@ public sealed class AccountService(
         return isCorrect ? user : null;
     }
 
-    private void Audit(string action, User user, long? actorId) => context.AuditLogs.Add(new AuditLog
-    {
-        OccurredAt = Now,
-        Action = action,
-        ActorUserId = actorId,
-        EntityType = nameof(User),
-        EntityId = user.Id,
-    });
+    private void Audit(string action, User user, long? actorId) =>
+        audit.Add(action, actorId, nameof(User), user.Id);
 }

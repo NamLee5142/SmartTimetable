@@ -161,6 +161,7 @@ public sealed class IdentityPersistenceTests : IDisposable
 
     private static IEnumerable<string> Constants(Type type) =>
         type.GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.IsLiteral)
             .Select(field => (string)field.GetRawConstantValue()!)
             .Order();
 }

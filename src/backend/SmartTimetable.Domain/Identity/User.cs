@@ -66,8 +66,18 @@ public sealed class User(string username, string passwordHash, string displayNam
     {
         PasswordHash = passwordHash;
         MustChangePassword = false;
-        SecurityStamp = Guid.NewGuid().ToString("N");
+        EndSessions();
     }
+
+    /// <summary>Sets a password chosen by somebody else, which the person must replace.</summary>
+    public void ResetPassword(string passwordHash)
+    {
+        ChangePassword(passwordHash);
+        MustChangePassword = true;
+        ClearFailedLogins();
+    }
+
+    public void EndSessions() => SecurityStamp = Guid.NewGuid().ToString("N");
 
     public static string NormalizeUsername(string username)
     {

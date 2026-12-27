@@ -22,6 +22,11 @@ public static class AccountRules
             ? "length"
             : null;
 
+    public static string? CheckRoles(IReadOnlyCollection<string>? roles) =>
+        roles is null or { Count: 0 } ? "required"
+        : !roles.All(RoleCodes.All.Contains) ? "unknown"
+        : null;
+
     /// <summary>Length matters more than mixed characters, so no character types are required.</summary>
     public static string? CheckNewPassword(string? password, string? username) =>
         password is null || password.Length is < MinPasswordLength or > MaxPasswordLength ? "length"
