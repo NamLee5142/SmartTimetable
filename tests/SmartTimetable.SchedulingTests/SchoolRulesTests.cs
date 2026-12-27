@@ -1,6 +1,7 @@
 using SmartTimetable.Domain.Academic;
 using SmartTimetable.Scheduling.Input;
 using SmartTimetable.Scheduling.Solver;
+using SmartTimetable.Scheduling.Validation;
 using SmartTimetable.SchedulingTests.Data;
 
 namespace SmartTimetable.SchedulingTests;
@@ -209,8 +210,18 @@ public class SchoolRulesTests
             .Assign(1, 1, lessons: 1, roomNeed: RoomNeed.Standard)
             .Pin(1, 1, roomId: 9));
 
-    private static SolverResult Solve(SmallSchool school) => new TimetableSolver().Solve(
-        school.Build(), new SolverOptions(TimeSpan.FromSeconds(30), Workers: 2, RandomSeed: 1));
+    private static SolverResult Solve(SmallSchool school)
+    {
+        var input = school.Build();
+        var result = new TimetableSolver().Solve(
+            input, new SolverOptions(TimeSpan.FromSeconds(30), Workers: 2, RandomSeed: 1));
+        if (result.Status == SolverStatus.Optimal)
+        {
+            Assert.Empty(TimetableValidator.Validate(input, result.Lessons));
+        }
+
+        return result;
+    }
 
     private static void AssertInfeasible(SmallSchool school)
     {

@@ -1,6 +1,7 @@
 using SmartTimetable.Domain.Academic;
 using SmartTimetable.Scheduling.Input;
 using SmartTimetable.Scheduling.Solver;
+using SmartTimetable.Scheduling.Validation;
 using SmartTimetable.SchedulingTests.Data;
 
 namespace SmartTimetable.SchedulingTests;
@@ -106,6 +107,7 @@ public class TimetableSolverTests
         Assert.Distinct(result.Lessons.Where(item => item.RoomId is not null).Select(item => (item.SlotId, item.RoomId)));
         Assert.All(input.PinnedLessons, pin => Assert.Contains(
             result.Lessons, item => item.AssignmentId == pin.AssignmentId && item.SlotId == pin.SlotId));
+        Assert.Empty(TimetableValidator.Validate(input, result.Lessons));
     }
 
     private static SolverResult Solve(SchedulingInput input, SolverOptions? options = null) =>
