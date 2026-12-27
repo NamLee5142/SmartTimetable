@@ -30,4 +30,29 @@ public class UserTests
         Assert.Empty(user.Roles);
         Assert.NotEqual(user.SecurityStamp, new User("mai", "hash", "Mai", Now).SecurityStamp);
     }
+
+    [Fact]
+    public void Too_many_failures_lock_the_account_for_a_while()
+    {
+        var user = new User("lan", "hash", "Lan", Now);
+
+        var results = Enumerable.Range(0, User.MaxFailedLogins).Select(_ => user.RegisterFailedLogin(Now)).ToArray();
+
+        Assert.Equal([false, false, false, false, true], results);
+        Assert.True(user.IsLockedOut(Now + User.LockoutDuration - TimeSpan.FromSeconds(1)));
+        Assert.False(user.IsLockedOut(Now + User.LockoutDuration));
+    }
+
+    [Fact]
+    public void Changing_the_password_ends_sessions_and_the_need_to_change_it()
+    {
+        var user = new User("lan", "hash", "Lan", Now);
+        var stamp = user.SecurityStamp;
+
+        user.ChangePassword("other");
+
+        Assert.Equal("other", user.PasswordHash);
+        Assert.NotEqual(stamp, user.SecurityStamp);
+        Assert.False(user.MustChangePassword);
+    }
 }

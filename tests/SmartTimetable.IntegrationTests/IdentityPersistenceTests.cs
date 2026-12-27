@@ -60,7 +60,12 @@ public sealed class IdentityPersistenceTests : IDisposable
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var context = Context(scope);
-        var user = new User("lan", "hash", "Lan", Now) { LockoutUntil = Now.AddMinutes(5) };
+        var user = new User("lan", "hash", "Lan", Now);
+        for (var failure = 0; failure < User.MaxFailedLogins; failure++)
+        {
+            user.RegisterFailedLogin(Now);
+        }
+
         foreach (var role in await context.Roles
             .Where(role => role.Code == RoleCodes.Teacher || role.Code == RoleCodes.AcademicManager)
             .ToListAsync())
@@ -75,7 +80,7 @@ public sealed class IdentityPersistenceTests : IDisposable
         var stored = await context.Users.Include(item => item.Roles).SingleAsync();
         Assert.Equal("LAN", stored.UsernameNormalized);
         Assert.Equal(user.SecurityStamp, stored.SecurityStamp);
-        Assert.Equal(Now.AddMinutes(5), stored.LockoutUntil);
+        Assert.Equal(Now + User.LockoutDuration, stored.LockoutUntil);
         Assert.Equal(2, stored.Roles.Count);
     }
 
