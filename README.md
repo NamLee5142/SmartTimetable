@@ -4,7 +4,7 @@
 
 An offline-first application that helps a high school create, review and publish its weekly timetable.
 
-> **Status:** early development. The solver prototype creates valid timetables for generated schools of up to 80 classes. There is no usable application yet.
+> **Status:** early development. First-run setup, login and role-based permissions work. The solver prototype creates valid timetables for generated schools of up to 80 classes. School data cannot be entered yet, so the application is not usable at a school.
 
 ## Planned features
 
@@ -83,7 +83,7 @@ npm test -- --watch=false
 npm start
 ```
 
-`npm start` serves the frontend at <http://localhost:4200>.
+`npm start` serves the frontend at <http://localhost:4200> and passes calls to `/api` on to the API, so run the API in a second terminal. The first visit asks you to create the administrator account.
 
 ## Solver benchmark
 
@@ -110,7 +110,7 @@ dotnet run -c Release --project tests/SmartTimetable.Benchmarks -- 4
 | 0 | Business rules, architecture and database design | Done |
 | 1 | Solution setup and CI | Done |
 | 2 | Solver prototype and benchmark | Done |
-| 3 | Accounts and permissions | Planned |
+| 3 | Accounts and permissions | Done |
 | 4 | School data and teaching assignments | Planned |
 | 5 | Excel import | Planned |
 | 6 | Automatic scheduling | Planned |

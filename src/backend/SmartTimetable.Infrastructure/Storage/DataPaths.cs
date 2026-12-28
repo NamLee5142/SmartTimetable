@@ -11,6 +11,9 @@ public sealed class DataPaths
 
     public string Logs => Path.Combine(Root, "logs");
 
+    /// <summary>Keys that protect the session cookies.</summary>
+    public string Keys => Path.Combine(Root, "keys");
+
     /// <param name="configuredDirectory">
     /// Optional directory from configuration. A relative path starts at <paramref name="basePath"/>.
     /// When empty, the machine-wide application data folder is used.

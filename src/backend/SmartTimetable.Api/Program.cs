@@ -1,5 +1,10 @@
 using Serilog;
+using SmartTimetable.Api.Audit;
+using SmartTimetable.Api.Authentication;
+using SmartTimetable.Api.Errors;
 using SmartTimetable.Api.Logging;
+using SmartTimetable.Api.Users;
+using SmartTimetable.Infrastructure.Authentication;
 using SmartTimetable.Infrastructure.Persistence;
 using SmartTimetable.Infrastructure.Storage;
 
@@ -10,6 +15,9 @@ builder.Services.AddSingleton(provider => DataPaths.Resolve(
     builder.Environment.ContentRootPath));
 builder.Services.AddLocalLogging();
 builder.Services.AddPersistence();
+builder.Services.AddAccounts();
+builder.Services.AddSessionCookie();
+builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks().AddDbContextCheck<SmartTimetableDbContext>();
 
 var app = builder.Build();
@@ -18,7 +26,20 @@ var app = builder.Build();
 app.UseSerilogRequestLogging(options =>
     options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
 
+app.UseApiErrors();
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapHealthChecks("/health");
+
+// Every address below /api needs a signed-in user unless it explicitly allows anonymous calls
+var api = app.MapGroup("/api")
+    .RequireAuthorization()
+    .AddEndpointFilter(PasswordChangeFilter.InvokeAsync);
+api.MapSetup();
+api.MapAuthentication();
+api.MapUsers();
+api.MapAuditLogs();
 
 await app.Services.MigrateDatabaseAsync();
 await app.RunAsync();

@@ -1,0 +1,35 @@
+<header>
+  <span class="brand">SmartTimetable</span>
+  <div class="account">
+    <span class="name">{{ session.user()?.displayName }}</span>
+    <a routerLink="/change-password">Đổi mật khẩu</a>
+    <button type="button" class="link" [disabled]="submission.busy()" (click)="logout()">
+      Đăng xuất
+    </button>
+  </div>
+</header>
+<nav aria-label="Menu chính">
+  <ul>
+    @for (item of items(); track item.label) {
+      <li>
+        @if (item.path) {
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            >{{ item.label }}</a
+          >
+        } @else {
+          <span class="planned">{{ item.label }} <small>Sắp có</small></span>
+        }
+      </li>
+    }
+  </ul>
+</nav>
+<main>
+  @if (submission.message()) {
+    <p class="alert" role="alert">{{ submission.message() }}</p>
+  }
+  <router-outlet />
+</main>

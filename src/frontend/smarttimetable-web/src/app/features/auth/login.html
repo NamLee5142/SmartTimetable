@@ -1,0 +1,26 @@
+<main class="card">
+  <p class="brand">SmartTimetable</p>
+  <h1>Đăng nhập</h1>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    @if (submission.message()) {
+      <p class="alert" role="alert">{{ submission.message() }}</p>
+    } @else if (session.expired()) {
+      <p class="notice" role="status">Phiên làm việc đã kết thúc. Hãy đăng nhập lại.</p>
+    }
+    <app-text-field
+      name="username"
+      label="Tên đăng nhập"
+      autocomplete="username"
+      [control]="form.controls.username"
+    />
+    <app-text-field
+      name="password"
+      label="Mật khẩu"
+      type="password"
+      autocomplete="current-password"
+      [control]="form.controls.password"
+    />
+    <button type="submit" class="primary" [disabled]="submission.busy()">Đăng nhập</button>
+  </form>
+  <p class="field-hint">Quên mật khẩu? Hãy nhờ quản trị viên đặt lại.</p>
+</main>

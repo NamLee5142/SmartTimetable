@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SmartTimetable.Domain.Auditing;
 using SmartTimetable.Domain.Common;
+using SmartTimetable.Domain.Identity;
 using SmartTimetable.Domain.Settings;
 
 namespace SmartTimetable.Infrastructure.Persistence;
@@ -9,6 +10,12 @@ namespace SmartTimetable.Infrastructure.Persistence;
 public sealed partial class SmartTimetableDbContext(DbContextOptions<SmartTimetableDbContext> options)
     : DbContext(options)
 {
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<Role> Roles => Set<Role>();
+
+    public DbSet<Permission> Permissions => Set<Permission>();
+
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<ApplicationSetting> ApplicationSettings => Set<ApplicationSetting>();
