@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
@@ -15,6 +16,22 @@ public sealed class PermissionTests : IDisposable
     [
         "/api/auth/change-password", "/api/auth/login", "/api/auth/logout", "/api/auth/me", "/api/setup",
     ];
+
+    /// <summary>
+    /// Who may call what. This is written out instead of read from the application,
+    /// so a changed permission or role shows up here as a failure.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> AllowedRoles = new()
+    {
+        ["GET /api/audit-logs"] = [RoleCodes.AcademicManager],
+        ["GET /api/users"] = [RoleCodes.SystemAdmin],
+        ["GET /api/users/{id:long}"] = [RoleCodes.SystemAdmin],
+        ["POST /api/users"] = [RoleCodes.SystemAdmin],
+        ["POST /api/users/{id:long}/activate"] = [RoleCodes.SystemAdmin],
+        ["POST /api/users/{id:long}/deactivate"] = [RoleCodes.SystemAdmin],
+        ["POST /api/users/{id:long}/reset-password"] = [RoleCodes.SystemAdmin],
+        ["PUT /api/users/{id:long}/roles"] = [RoleCodes.SystemAdmin],
+    };
 
     private readonly ApiFactory _factory = new();
 
@@ -46,20 +63,38 @@ public sealed class PermissionTests : IDisposable
             });
     }
 
+    [Fact]
+    public void The_matrix_covers_every_protected_endpoint()
+    {
+        var actual = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.Metadata.GetMetadata<RequiredPermission>() is not null)
+            .SelectMany(endpoint => endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods
+                .Select(method => $"{method} /{endpoint.RoutePattern.RawText!.Trim('/')}"));
+
+        Assert.Equal(AllowedRoles.Keys.Order(), actual.Order());
+    }
+
     [Theory]
-    [InlineData(RoleCodes.SystemAdmin, "/api/users", HttpStatusCode.OK)]
-    [InlineData(RoleCodes.AcademicManager, "/api/users", HttpStatusCode.Forbidden)]
-    [InlineData(RoleCodes.Principal, "/api/users", HttpStatusCode.Forbidden)]
-    [InlineData(RoleCodes.Teacher, "/api/users", HttpStatusCode.Forbidden)]
-    [InlineData(RoleCodes.SystemAdmin, "/api/audit-logs", HttpStatusCode.Forbidden)]
-    [InlineData(RoleCodes.AcademicManager, "/api/audit-logs", HttpStatusCode.OK)]
-    [InlineData(RoleCodes.Principal, "/api/audit-logs", HttpStatusCode.Forbidden)]
-    [InlineData(RoleCodes.Teacher, "/api/audit-logs", HttpStatusCode.Forbidden)]
-    public async Task Access_follows_the_permissions_of_the_role(string role, string address, HttpStatusCode expected)
+    [InlineData(RoleCodes.Teacher)]
+    [InlineData(RoleCodes.AcademicManager)]
+    [InlineData(RoleCodes.Principal)]
+    [InlineData(RoleCodes.SystemAdmin)]
+    public async Task Each_role_can_call_exactly_its_endpoints(string role)
     {
         using var client = await _factory.SignInAsync("lan", role);
 
-        await client.GetAsync(address).AssertStatusAsync(expected);
+        var refused = await RefusedAsync(client, HttpStatusCode.Forbidden);
+
+        Assert.Equal(AllowedRoles.Where(row => !row.Value.Contains(role)).Select(row => row.Key), refused);
+    }
+
+    [Fact]
+    public async Task An_account_without_a_role_can_call_nothing()
+    {
+        using var client = await _factory.SignInAsync("lan");
+
+        Assert.Equal(AllowedRoles.Keys, await RefusedAsync(client, HttpStatusCode.Forbidden));
     }
 
     [Fact]
@@ -72,12 +107,11 @@ public sealed class PermissionTests : IDisposable
     }
 
     [Fact]
-    public async Task Without_a_session_nothing_is_shown()
+    public async Task Without_a_session_nothing_can_be_called()
     {
         using var client = _factory.CreateClient();
 
-        await client.GetAsync("/api/users").AssertStatusAsync(HttpStatusCode.Unauthorized);
-        await client.GetAsync("/api/audit-logs").AssertStatusAsync(HttpStatusCode.Unauthorized);
+        Assert.Equal(AllowedRoles.Keys, await RefusedAsync(client, HttpStatusCode.Unauthorized));
     }
 
     [Fact]
@@ -90,6 +124,38 @@ public sealed class PermissionTests : IDisposable
         await client.GetAsync("/api/users")
             .AssertProblemAsync(HttpStatusCode.Forbidden, "password_change_required");
         await client.GetAsync("/api/auth/me").AssertStatusAsync(HttpStatusCode.OK);
+    }
+
+    /// <summary>
+    /// Calls every endpoint of the matrix with an unknown account and an empty body.
+    /// Allowed calls therefore change nothing: they answer OK, "not found" or "wrong input".
+    /// </summary>
+    private static async Task<List<string>> RefusedAsync(HttpClient client, HttpStatusCode refusal)
+    {
+        var refused = new List<string>();
+        foreach (var endpoint in AllowedRoles.Keys)
+        {
+            var parts = endpoint.Split(' ');
+            using var request = new HttpRequestMessage(
+                new HttpMethod(parts[0]), parts[1].Replace("{id:long}", "999", StringComparison.Ordinal));
+            if (request.Method != HttpMethod.Get)
+            {
+                request.Content = JsonContent.Create(new { });
+            }
+
+            using var response = await client.SendAsync(request);
+            if (response.StatusCode == refusal)
+            {
+                refused.Add(endpoint);
+                continue;
+            }
+
+            Assert.Contains(
+                response.StatusCode,
+                new[] { HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.BadRequest });
+        }
+
+        return refused;
     }
 
     public void Dispose()
