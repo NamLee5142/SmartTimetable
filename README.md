@@ -83,7 +83,7 @@ npm test -- --watch=false
 npm start
 ```
 
-`npm start` serves the frontend at <http://localhost:4200>.
+`npm start` serves the frontend at <http://localhost:4200> and passes calls to `/api` on to the API, so run the API in a second terminal. The first visit asks you to create the administrator account.
 
 ## Solver benchmark
 

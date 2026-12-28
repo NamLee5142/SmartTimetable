@@ -1,0 +1,43 @@
+<main class="card">
+  <p class="brand">SmartTimetable</p>
+  <h1>Thiết lập lần đầu</h1>
+  <p>Tạo tài khoản quản trị viên đầu tiên. Tài khoản này dùng để cấp tài khoản cho người khác.</p>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    @if (submission.message()) {
+      <p class="alert" role="alert">{{ submission.message() }}</p>
+    }
+    <app-text-field
+      name="displayName"
+      label="Họ và tên"
+      autocomplete="name"
+      [control]="form.controls.displayName"
+      [error]="submission.fields()['displayName']"
+    />
+    <app-text-field
+      name="username"
+      label="Tên đăng nhập"
+      autocomplete="username"
+      hint="Từ 3 đến 50 ký tự, không có khoảng trắng."
+      [control]="form.controls.username"
+      [error]="submission.fields()['username']"
+    />
+    <app-text-field
+      name="password"
+      label="Mật khẩu"
+      type="password"
+      autocomplete="new-password"
+      hint="Ít nhất 8 ký tự. Hãy ghi lại và cất ở nơi an toàn."
+      [control]="form.controls.password"
+      [error]="submission.fields()['password']"
+    />
+    <app-text-field
+      name="repeatedPassword"
+      label="Nhập lại mật khẩu"
+      type="password"
+      autocomplete="new-password"
+      [control]="form.controls.repeatedPassword"
+      [error]="submission.fields()['repeatedPassword']"
+    />
+    <button type="submit" class="primary" [disabled]="submission.busy()">Tạo tài khoản</button>
+  </form>
+</main>
