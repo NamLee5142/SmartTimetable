@@ -13,4 +13,9 @@ public static class AuditActions
     public const string UserDeactivated = "USER_DEACTIVATED";
     public const string UserRolesChanged = "USER_ROLES_CHANGED";
     public const string PasswordReset = "PASSWORD_RESET";
+    public const string SchoolYearCreated = "SCHOOL_YEAR_CREATED";
+    public const string SchoolYearChanged = "SCHOOL_YEAR_CHANGED";
+    public const string SemesterCreated = "SEMESTER_CREATED";
+    public const string SemesterChanged = "SEMESTER_CHANGED";
+    public const string TimeSlotsChanged = "TIME_SLOTS_CHANGED";
 }

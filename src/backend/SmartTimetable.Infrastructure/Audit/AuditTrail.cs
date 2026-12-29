@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Unicode;
 using SmartTimetable.Domain.Auditing;
 using SmartTimetable.Infrastructure.Persistence;
@@ -17,6 +18,7 @@ public sealed class AuditTrail(SmartTimetableDbContext context, TimeProvider clo
     {
         // Keeps Vietnamese text readable
         Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper) },
     };
 
     public void Add(
