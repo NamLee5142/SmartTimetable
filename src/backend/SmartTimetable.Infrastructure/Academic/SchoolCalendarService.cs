@@ -107,8 +107,8 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
     }
 
     /// <param name="copyFromId">
-    /// A semester whose settings and week are taken over. Within one school year the settings of the classes
-    /// are taken over as well.
+    /// A semester whose settings and week are taken over. Within one school year the settings and the teaching
+    /// assignments of the classes are taken over as well.
     /// </param>
     public async Task<ChangeResult> CreateSemesterAsync(
         long actorId,
@@ -285,7 +285,10 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Teachers and rooms that are no longer in use are left out.</summary>
+    /// <summary>
+    /// Homeroom teachers and rooms that are no longer in use are left out. Assignments keep such a teacher, so
+    /// that the missing lessons stay visible until somebody else is chosen.
+    /// </summary>
     private async Task CopyClassSettingsAsync(
         long? sourceId, Semester semester, CancellationToken cancellationToken)
     {
@@ -302,6 +305,10 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
                 RoomIsActive = context.Rooms.Any(row => row.Id == item.HomeRoomId && row.IsActive),
             })
             .ToListAsync(cancellationToken);
+        var assignments = (await context.TeachingAssignments.AsNoTracking()
+            .Where(item => item.SemesterId == sourceId && item.IsActive)
+            .ToListAsync(cancellationToken))
+            .ToLookup(item => item.ClassSemesterId);
         foreach (var row in rows)
         {
             var copy = new ClassSemester
@@ -318,6 +325,15 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
             }
 
             context.ClassSemesters.Add(copy);
+            context.TeachingAssignments.AddRange(assignments[row.Settings.Id].Select(old => new TeachingAssignment
+            {
+                ClassSemester = copy,
+                SubjectId = old.SubjectId,
+                TeacherId = old.TeacherId,
+                LessonsPerWeek = old.LessonsPerWeek,
+                DoublePeriodCount = old.DoublePeriodCount,
+                MaxLessonsPerDay = old.MaxLessonsPerDay,
+            }));
         }
     }
 

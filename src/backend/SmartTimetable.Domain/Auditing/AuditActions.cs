@@ -29,4 +29,6 @@ public static class AuditActions
     public const string ClassCreated = "CLASS_CREATED";
     public const string ClassChanged = "CLASS_CHANGED";
     public const string ClassSettingsChanged = "CLASS_SETTINGS_CHANGED";
+    public const string AssignmentCreated = "TEACHING_ASSIGNMENT_CREATED";
+    public const string AssignmentChanged = "TEACHING_ASSIGNMENT_CHANGED";
 }

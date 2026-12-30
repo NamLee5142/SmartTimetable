@@ -9,5 +9,6 @@ public static class AcademicSetup
         .AddScoped<SchoolCalendarService>()
         .AddScoped<CatalogueService>()
         .AddScoped<TeacherService>()
-        .AddScoped<ClassService>();
+        .AddScoped<ClassService>()
+        .AddScoped<AssignmentService>();
 }

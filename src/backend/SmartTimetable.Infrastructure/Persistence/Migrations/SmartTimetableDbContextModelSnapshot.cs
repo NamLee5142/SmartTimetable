@@ -47,8 +47,6 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("Id", "SemesterId");
-
                     b.HasIndex("HomeRoomId");
 
                     b.HasIndex("HomeroomTeacherId");
@@ -366,6 +364,80 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                     b.ToTable("teachers", null, t =>
                         {
                             t.HasCheckConstraint("ck_teachers_is_active", "is_active IN (0,1)");
+                        });
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.TeachingAssignment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("ClassSemesterId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("class_semester_id");
+
+                    b.Property<int?>("DoublePeriodCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("double_period_count");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_active");
+
+                    b.Property<int>("LessonsPerWeek")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("lessons_per_week");
+
+                    b.Property<int?>("MaxLessonsPerDay")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("max_lessons_per_day");
+
+                    b.Property<int>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("row_version");
+
+                    b.Property<long>("SemesterId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("semester_id");
+
+                    b.Property<long>("SubjectId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("subject_id");
+
+                    b.Property<long>("TeacherId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("teacher_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("TeacherId");
+
+                    b.HasIndex("ClassSemesterId", "SemesterId");
+
+                    b.HasIndex(new[] { "SemesterId", "TeacherId" }, "ix_assignment_teacher");
+
+                    b.HasIndex(new[] { "ClassSemesterId", "SubjectId" }, "ux_assignment_active")
+                        .IsUnique()
+                        .HasFilter("is_active = 1");
+
+                    b.ToTable("teaching_assignments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_assignments_double", "double_period_count > 0");
+
+                            t.HasCheckConstraint("ck_assignments_double_fits_day", "double_period_count IS NULL OR max_lessons_per_day IS NULL OR max_lessons_per_day >= 2");
+
+                            t.HasCheckConstraint("ck_assignments_double_fits_week", "double_period_count IS NULL OR double_period_count * 2 <= lessons_per_week");
+
+                            t.HasCheckConstraint("ck_assignments_is_active", "is_active IN (0,1)");
+
+                            t.HasCheckConstraint("ck_assignments_lessons", "lessons_per_week > 0");
+
+                            t.HasCheckConstraint("ck_assignments_max_per_day", "max_lessons_per_day > 0");
                         });
                 });
 
@@ -1086,6 +1158,38 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.TeachingAssignment", b =>
+                {
+                    b.HasOne("SmartTimetable.Domain.Academic.Semester", null)
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartTimetable.Domain.Academic.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartTimetable.Domain.Academic.Teacher", null)
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartTimetable.Domain.Academic.ClassSemester", "ClassSemester")
+                        .WithMany()
+                        .HasForeignKey("ClassSemesterId", "SemesterId")
+                        .HasPrincipalKey("Id", "SemesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClassSemester");
+
+                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("SmartTimetable.Domain.Academic.TeachingSession", b =>

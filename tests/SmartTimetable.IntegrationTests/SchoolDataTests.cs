@@ -1,7 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,27 +12,8 @@ using SmartTimetable.Infrastructure.Persistence;
 
 namespace SmartTimetable.IntegrationTests;
 
-public sealed class SchoolDataTests : IAsyncLifetime
+public sealed class SchoolDataTests : SchoolDataTestBase
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper, allowIntegerValues: false) },
-    };
-
-    private readonly ApiFactory _factory = new();
-    private HttpClient _manager = null!;
-
-    public async Task InitializeAsync() =>
-        _manager = await _factory.SignInAsync("manager", RoleCodes.AcademicManager);
-
-    public Task DisposeAsync()
-    {
-        _manager.Dispose();
-        _factory.Dispose();
-        _factory.DeleteDataDirectory();
-        return Task.CompletedTask;
-    }
-
     [Fact]
     public async Task Flag_ceremony_and_class_meeting_exist_from_the_start()
     {
@@ -95,14 +74,14 @@ public sealed class SchoolDataTests : IAsyncLifetime
     {
         var maths = await CreateSubject("TOAN");
         var old = await CreateSubject("CU", isActive: false);
-        await _factory.CreateAccountAsync("Đức", false, RoleCodes.Teacher);
+        await Factory.CreateAccountAsync("Đức", false, RoleCodes.Teacher);
         var first = await Create(
             "/api/teachers", new { code = "gv01", fullName = " Nguyễn Văn Đức ", subjectId = maths, username = "đức" });
         var second = await CreateTeacher("GV02", maths);
 
         Assert.Equal(
             new TeacherDetails(first, "GV01", "Nguyễn Văn Đức", maths, "Đức", true, 1),
-            await _manager.GetFromJsonAsync<TeacherDetails>($"/api/teachers/{first}"));
+            await Manager.GetFromJsonAsync<TeacherDetails>($"/api/teachers/{first}"));
         var flagCeremony = (await List<SubjectDetails>("/api/subjects"))[0].Id;
         await AssertInvalid("POST", "/api/teachers", Teacher("GV03", flagCeremony), "subjectId", "not_academic");
         await AssertInvalid("POST", "/api/teachers", Teacher("GV03", old), "subjectId", "inactive");
@@ -128,7 +107,7 @@ public sealed class SchoolDataTests : IAsyncLifetime
             $"/api/teachers/{teacher}",
             new { code = "GV01", fullName = "Trần Thị Mai", subjectId = maths, version = 1 });
 
-        var logs = (await _manager.GetFromJsonAsync<Page<AuditLogEntry>>("/api/audit-logs?entityType=Teacher"))!.Items;
+        var logs = (await Manager.GetFromJsonAsync<Page<AuditLogEntry>>("/api/audit-logs?entityType=Teacher"))!.Items;
 
         Assert.Equal(["TEACHER_CHANGED", "TEACHER_CREATED"], logs.Select(log => log.Action));
         Assert.Contains("\"nameChanged\":true", logs[0].NewValue, StringComparison.Ordinal);
@@ -247,7 +226,7 @@ public sealed class SchoolDataTests : IAsyncLifetime
     {
         var maths = await CreateSubject("TOAN");
         await CreateTeacher("GV01", maths);
-        await using var scope = _factory.Services.CreateAsyncScope();
+        await using var scope = Factory.Services.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<SmartTimetableDbContext>().Database;
 
         foreach (var statement in new[]
@@ -261,69 +240,5 @@ public sealed class SchoolDataTests : IAsyncLifetime
         {
             await Assert.ThrowsAsync<SqliteException>(() => database.ExecuteSqlRawAsync(statement));
         }
-    }
-
-    /// <summary>A year with one semester that teaches on Monday and Tuesday morning.</summary>
-    private async Task<(long Year, long Semester, long[] Sessions)> CreateCalendar()
-    {
-        var year = await Create("/api/school-years", new { name = "Y1", startDate = "2026-09-05", endDate = "2027-05-31" });
-        var semester = await CreateSemester(year, "HK1", "2026-09-05", "2027-01-17", null);
-        await Put(
-            $"/api/semesters/{semester.Id}/time-slots", new { version = 1, sessions = new[] { Morning(1), Morning(2) } });
-        var details = await _manager.GetFromJsonAsync<SemesterDetails>($"/api/semesters/{semester.Id}", Json);
-        return (year, semester.Id, [.. details!.Sessions.Select(session => session.Id)]);
-    }
-
-    private async Task<SemesterDetails> CreateSemester(
-        long year, string name, string startDate, string endDate, long? copyFromSemesterId)
-    {
-        var id = await Create(
-            $"/api/school-years/{year}/semesters", new { name, startDate, endDate, copyFromSemesterId });
-        return (await _manager.GetFromJsonAsync<SemesterDetails>($"/api/semesters/{id}", Json))!;
-    }
-
-    private Task<long> CreateSubject(string code, bool isActive = true) => Create(
-        "/api/subjects", new { code, name = code, kind = "ACADEMIC", roomNeed = "STANDARD", isActive });
-
-    private Task<long> CreateTeacher(string code, long subject) => Create("/api/teachers", Teacher(code, subject));
-
-    private Task<long> CreateClass(long year, string name, int grade = 10) =>
-        Create($"/api/school-years/{year}/classes", new { name, grade });
-
-    private static object Teacher(string code, long subjectId, string? username = null, int version = 0) =>
-        new { code, fullName = "Nguyễn Văn A", subjectId, username, version };
-
-    private static object Settings(long? teacher, long? room, int version, params long[] sessions) =>
-        new { homeroomTeacherId = teacher, homeRoomId = room, allowedSessionIds = sessions, version };
-
-    private static object Morning(int dayOfWeek) =>
-        new { dayOfWeek, session = "MORNING", periods = new[] { new { start = "07:00:00", end = "07:45:00" } } };
-
-    private async Task<long> Create(string address, object body)
-    {
-        using var response = await Send("POST", address, body);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<CreatedRecord>())!.Id;
-    }
-
-    private Task Put(string address, object body) =>
-        Send("PUT", address, body).AssertStatusAsync(HttpStatusCode.NoContent);
-
-    private async Task<HttpResponseMessage> Send(string method, string address, object body)
-    {
-        using var request = new HttpRequestMessage(new HttpMethod(method), address);
-        request.Content = JsonContent.Create(body);
-        return await _manager.SendAsync(request);
-    }
-
-    private async Task<List<T>> List<T>(string address) =>
-        (await _manager.GetFromJsonAsync<List<T>>(address, Json))!;
-
-    private async Task AssertInvalid(string method, string address, object body, string field, string code)
-    {
-        using var response = await Send(method, address, body);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(code, answer.RootElement.GetProperty("errors").GetProperty(field)[0].GetString());
     }
 }

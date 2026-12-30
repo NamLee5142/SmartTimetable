@@ -177,6 +177,7 @@ public sealed class ClassService(SmartTimetableDbContext context, AuditTrail aud
             context.ClassSemesters.Add(settings);
         }
 
+        await TransferActivitiesAsync(actorId, settings, values.HomeroomTeacherId, cancellationToken);
         settings.HomeroomTeacherId = values.HomeroomTeacherId;
         settings.HomeRoomId = values.HomeRoomId;
         foreach (var session in settings.AllowedSessions.Except(sessions).ToList())
@@ -204,6 +205,40 @@ public sealed class ClassService(SmartTimetableDbContext context, AuditTrail aud
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return ChangeResult.Done(settings.Id);
+    }
+
+    /// <summary>
+    /// Flag ceremony and class meeting follow the homeroom teacher. A new one takes over those of the old one,
+    /// or all of them when the class had none. The Academic Manager changes back what should stay.
+    /// </summary>
+    private async Task TransferActivitiesAsync(
+        long actorId, ClassSemester settings, long? newTeacherId, CancellationToken cancellationToken)
+    {
+        var oldTeacherId = settings.HomeroomTeacherId;
+        if (newTeacherId is not { } teacherId || teacherId == oldTeacherId)
+        {
+            return;
+        }
+
+        foreach (var assignment in await context.TeachingAssignments
+            .Include(item => item.ClassSemester)
+            .Where(item => item.ClassSemesterId == settings.Id
+                && item.TeacherId != teacherId
+                && (oldTeacherId == null || item.TeacherId == oldTeacherId)
+                && item.IsActive
+                && item.Subject!.Kind == SubjectKind.Activity)
+            .ToListAsync(cancellationToken))
+        {
+            var before = AssignmentSummary.Of(assignment);
+            assignment.TeacherId = teacherId;
+            audit.Add(
+                AuditActions.AssignmentChanged,
+                actorId,
+                nameof(TeachingAssignment),
+                assignment.Id,
+                before,
+                AssignmentSummary.Of(assignment));
+        }
     }
 
     private async Task<bool> IsNameTakenAsync(

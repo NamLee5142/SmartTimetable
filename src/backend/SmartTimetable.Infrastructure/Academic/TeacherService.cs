@@ -55,6 +55,17 @@ public sealed class TeacherService(SmartTimetableDbContext context, AuditTrail a
             return ChangeResult.Invalid("subjectId", wrongSubject);
         }
 
+        if (teacher is not null
+            && teacher.SubjectId != values.SubjectId
+            && await context.TeachingAssignments.AnyAsync(
+                item => item.TeacherId == teacherId
+                    && item.IsActive
+                    && item.Subject!.Kind == SubjectKind.Academic,
+                cancellationToken))
+        {
+            return ChangeResult.Invalid("subjectId", "has_assignments");
+        }
+
         User? account = null;
         if (values.Username is not null)
         {
