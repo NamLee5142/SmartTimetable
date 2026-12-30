@@ -28,6 +28,8 @@ public sealed class PermissionTests : IDisposable
         ["GET /api/semesters/{id:long}/pinned-lessons"] = [RoleCodes.AcademicManager],
         ["POST /api/semesters/{id:long}/pinned-lessons"] = [RoleCodes.AcademicManager],
         ["POST /api/semesters/{id:long}/pinned-lessons/by-subject"] = [RoleCodes.AcademicManager],
+        ["GET /api/semesters/{id:long}/school-rules"] = [RoleCodes.AcademicManager],
+        ["PUT /api/semesters/{id:long}/school-rules/{code}"] = [RoleCodes.AcademicManager],
         ["GET /api/audit-logs"] = [RoleCodes.AcademicManager],
         ["GET /api/school-years"] = [RoleCodes.AcademicManager],
         ["GET /api/school-years/{id:long}"] = [RoleCodes.AcademicManager],
@@ -172,7 +174,8 @@ public sealed class PermissionTests : IDisposable
             var parts = endpoint.Split(' ');
             var address = parts[1]
                 .Replace("{id:long}", "999", StringComparison.Ordinal)
-                .Replace("{classId:long}", "999", StringComparison.Ordinal);
+                .Replace("{classId:long}", "999", StringComparison.Ordinal)
+                .Replace("{code}", "S01", StringComparison.Ordinal);
             using var request = new HttpRequestMessage(new HttpMethod(parts[0]), address);
             if (request.Method != HttpMethod.Get)
             {

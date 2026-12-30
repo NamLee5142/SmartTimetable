@@ -37,6 +37,8 @@ public sealed partial class SmartTimetableDbContext(DbContextOptions<SmartTimeta
 
     public DbSet<PinnedLesson> PinnedLessons => Set<PinnedLesson>();
 
+    public DbSet<SchoolRule> SchoolRules => Set<SchoolRule>();
+
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<ApplicationSetting> ApplicationSettings => Set<ApplicationSetting>();
@@ -64,6 +66,7 @@ public sealed partial class SmartTimetableDbContext(DbContextOptions<SmartTimeta
             .HaveConversion<EnumCodeConverter<TimetableVisibility>>();
         configurationBuilder.Properties<SubjectKind>().HaveConversion<EnumCodeConverter<SubjectKind>>();
         configurationBuilder.Properties<RoomNeed>().HaveConversion<EnumCodeConverter<RoomNeed>>();
+        configurationBuilder.Properties<RuleType>().HaveConversion<EnumCodeConverter<RuleType>>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

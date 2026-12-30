@@ -184,6 +184,78 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.SchoolRule", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CreatedAt")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("CreatedBy")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("DataSchemaVersion")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("data_schema_version");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_active");
+
+                    b.Property<int>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("row_version");
+
+                    b.Property<string>("RuleCode")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("rule_code");
+
+                    b.Property<string>("RuleData")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("rule_data");
+
+                    b.Property<string>("RuleType")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("rule_type");
+
+                    b.Property<long>("SemesterId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("semester_id");
+
+                    b.Property<int?>("Weight")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("weight");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex(new[] { "SemesterId", "RuleCode" }, "ux_school_rule_active")
+                        .IsUnique()
+                        .HasFilter("is_active = 1");
+
+                    b.ToTable("school_rules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_school_rules_is_active", "is_active IN (0,1)");
+
+                            t.HasCheckConstraint("ck_school_rules_soft_weight", "(rule_type = 'SOFT') = (weight IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_school_rules_type", "rule_type IN ('HARD','SOFT')");
+
+                            t.HasCheckConstraint("ck_school_rules_weight", "weight BETWEEN 1 AND 100");
+                        });
+                });
+
             modelBuilder.Entity("SmartTimetable.Domain.Academic.SchoolYear", b =>
                 {
                     b.Property<long>("Id")
@@ -1176,6 +1248,21 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                     b.HasOne("SmartTimetable.Domain.Academic.SchoolYear", null)
                         .WithMany()
                         .HasForeignKey("SchoolYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.SchoolRule", b =>
+                {
+                    b.HasOne("SmartTimetable.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartTimetable.Domain.Academic.Semester", null)
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

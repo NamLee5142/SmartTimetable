@@ -54,6 +54,7 @@ api.MapTeachers();
 api.MapClasses();
 api.MapAssignments();
 api.MapPinnedLessons();
+api.MapSchoolRules();
 
 await app.Services.MigrateDatabaseAsync();
 await app.RunAsync();

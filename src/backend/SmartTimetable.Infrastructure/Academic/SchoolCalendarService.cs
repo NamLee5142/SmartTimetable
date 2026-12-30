@@ -17,7 +17,8 @@ public sealed record SemesterValues(
     TimetableVisibility TimetableVisibility);
 
 /// <summary>School years, semesters and their weekly periods. Callers check the input first.</summary>
-public sealed class SchoolCalendarService(SmartTimetableDbContext context, AuditTrail audit)
+public sealed class SchoolCalendarService(
+    SmartTimetableDbContext context, SchoolRuleService rules, AuditTrail audit)
 {
     private const string YearNotFound = "school_year_not_found";
     private const string SemesterNotFound = "semester_not_found";
@@ -107,7 +108,7 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
     }
 
     /// <param name="copyFromId">
-    /// A semester whose settings and week are taken over. Within one school year the settings, the teaching
+    /// A semester whose settings, week and school rules are taken over. Within one school year the settings, the teaching
     /// assignments and the pinned lessons of the classes are taken over as well.
     /// </param>
     public async Task<ChangeResult> CreateSemesterAsync(
@@ -149,6 +150,11 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
         year.Semesters.Add(semester);
         await context.SaveChangesAsync(cancellationToken);
         await CopyClassSettingsAsync(copyFromId, semester, cancellationToken);
+        if (copyFromId is not null)
+        {
+            await rules.CopyAsync(actorId, copyFromId.Value, semester.Id, cancellationToken);
+        }
+
         audit.Add(
             AuditActions.SemesterCreated,
             actorId,

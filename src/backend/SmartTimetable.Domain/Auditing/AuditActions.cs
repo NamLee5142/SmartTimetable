@@ -33,4 +33,5 @@ public static class AuditActions
     public const string AssignmentChanged = "TEACHING_ASSIGNMENT_CHANGED";
     public const string LessonPinned = "LESSON_PINNED";
     public const string LessonUnpinned = "LESSON_UNPINNED";
+    public const string SchoolRuleChanged = "SCHOOL_RULE_CHANGED";
 }
