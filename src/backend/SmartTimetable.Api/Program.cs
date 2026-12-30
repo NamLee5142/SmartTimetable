@@ -53,6 +53,7 @@ api.MapCatalogue();
 api.MapTeachers();
 api.MapClasses();
 api.MapAssignments();
+api.MapPinnedLessons();
 
 await app.Services.MigrateDatabaseAsync();
 await app.RunAsync();

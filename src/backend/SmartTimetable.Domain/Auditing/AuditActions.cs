@@ -31,4 +31,6 @@ public static class AuditActions
     public const string ClassSettingsChanged = "CLASS_SETTINGS_CHANGED";
     public const string AssignmentCreated = "TEACHING_ASSIGNMENT_CREATED";
     public const string AssignmentChanged = "TEACHING_ASSIGNMENT_CHANGED";
+    public const string LessonPinned = "LESSON_PINNED";
+    public const string LessonUnpinned = "LESSON_UNPINNED";
 }

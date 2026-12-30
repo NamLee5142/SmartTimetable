@@ -23,6 +23,11 @@ public sealed class PermissionTests : IDisposable
     /// </summary>
     private static readonly Dictionary<string, string[]> AllowedRoles = new()
     {
+        ["DELETE /api/pinned-lessons/{id:long}"] = [RoleCodes.AcademicManager],
+        ["DELETE /api/semesters/{id:long}/pinned-lessons/by-subject"] = [RoleCodes.AcademicManager],
+        ["GET /api/semesters/{id:long}/pinned-lessons"] = [RoleCodes.AcademicManager],
+        ["POST /api/semesters/{id:long}/pinned-lessons"] = [RoleCodes.AcademicManager],
+        ["POST /api/semesters/{id:long}/pinned-lessons/by-subject"] = [RoleCodes.AcademicManager],
         ["GET /api/audit-logs"] = [RoleCodes.AcademicManager],
         ["GET /api/school-years"] = [RoleCodes.AcademicManager],
         ["GET /api/school-years/{id:long}"] = [RoleCodes.AcademicManager],

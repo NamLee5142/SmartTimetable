@@ -60,6 +60,37 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                     b.ToTable("class_semesters", (string)null);
                 });
 
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.PinnedLesson", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long?>("RoomId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("room_id");
+
+                    b.Property<long>("TeachingAssignmentId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("teaching_assignment_id");
+
+                    b.Property<long>("TimeSlotId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("time_slot_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("TimeSlotId");
+
+                    b.HasIndex(new[] { "TeachingAssignmentId", "TimeSlotId" }, "ux_pinned_lessons")
+                        .IsUnique();
+
+                    b.ToTable("pinned_lessons", (string)null);
+                });
+
             modelBuilder.Entity("SmartTimetable.Domain.Academic.Room", b =>
                 {
                     b.Property<long>("Id")
@@ -1108,6 +1139,28 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SemesterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.PinnedLesson", b =>
+                {
+                    b.HasOne("SmartTimetable.Domain.Academic.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartTimetable.Domain.Academic.TeachingAssignment", "TeachingAssignment")
+                        .WithMany()
+                        .HasForeignKey("TeachingAssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartTimetable.Domain.Academic.TimeSlot", null)
+                        .WithMany()
+                        .HasForeignKey("TimeSlotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("TeachingAssignment");
                 });
 
             modelBuilder.Entity("SmartTimetable.Domain.Academic.Room", b =>

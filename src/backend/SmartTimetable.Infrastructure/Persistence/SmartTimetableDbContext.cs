@@ -35,6 +35,8 @@ public sealed partial class SmartTimetableDbContext(DbContextOptions<SmartTimeta
 
     public DbSet<TeachingAssignment> TeachingAssignments => Set<TeachingAssignment>();
 
+    public DbSet<PinnedLesson> PinnedLessons => Set<PinnedLesson>();
+
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<ApplicationSetting> ApplicationSettings => Set<ApplicationSetting>();

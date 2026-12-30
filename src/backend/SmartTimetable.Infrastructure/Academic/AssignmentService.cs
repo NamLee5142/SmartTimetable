@@ -14,7 +14,8 @@ public sealed record AssignmentValues(
     long? TeacherId, int LessonsPerWeek, int? DoublePeriodCount, int? MaxLessonsPerDay, bool IsActive);
 
 /// <summary>Who teaches what to which class. Callers check the input first.</summary>
-public sealed class AssignmentService(SmartTimetableDbContext context, AuditTrail audit)
+public sealed class AssignmentService(
+    SmartTimetableDbContext context, PinnedLessonService pinnedLessons, AuditTrail audit)
 {
     /// <returns>The assignments, or nothing for an unknown semester.</returns>
     public async Task<IReadOnlyList<TeachingAssignment>?> ListAsync(
@@ -145,6 +146,11 @@ public sealed class AssignmentService(SmartTimetableDbContext context, AuditTrai
         if (!values.IsActive && teacherId != assignment.TeacherId)
         {
             return ChangeResult.Invalid("teacherId", "assignment_inactive");
+        }
+
+        if (assignment.IsActive && !values.IsActive)
+        {
+            await pinnedLessons.RemoveForAssignmentAsync(actorId, assignmentId, cancellationToken);
         }
 
         var before = AssignmentSummary.Of(assignment);

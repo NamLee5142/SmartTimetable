@@ -107,8 +107,8 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
     }
 
     /// <param name="copyFromId">
-    /// A semester whose settings and week are taken over. Within one school year the settings and the teaching
-    /// assignments of the classes are taken over as well.
+    /// A semester whose settings and week are taken over. Within one school year the settings, the teaching
+    /// assignments and the pinned lessons of the classes are taken over as well.
     /// </param>
     public async Task<ChangeResult> CreateSemesterAsync(
         long actorId,
@@ -225,6 +225,20 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
             return ChangeResult.Outdated;
         }
 
+        // Checked first, so that a pinned lesson never disappears without anybody noticing
+        var removedSlots = semester.Sessions
+            .SelectMany(session => session.Slots
+                .Where(slot => slot.PeriodIndex > (sessions
+                    .SingleOrDefault(row => row.DayOfWeek == session.DayOfWeek && row.Session == session.Session)
+                    ?.Periods!.Count ?? 0)))
+            .Select(slot => slot.Id)
+            .ToList();
+        if (await context.PinnedLessons.AnyAsync(
+            lesson => removedSlots.Contains(lesson.TimeSlotId), cancellationToken))
+        {
+            return ChangeResult.Conflict("removed_period_has_pinned_lessons");
+        }
+
         var before = Summarize(semester);
         await RemoveFromClassesAsync(semester, sessions, cancellationToken);
         SetWeek(semester, sessions);
@@ -309,6 +323,17 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
             .Where(item => item.SemesterId == sourceId && item.IsActive)
             .ToListAsync(cancellationToken))
             .ToLookup(item => item.ClassSemesterId);
+        var pinned = (await context.PinnedLessons.AsNoTracking()
+            .Where(item => item.TeachingAssignment.SemesterId == sourceId)
+            .Select(item => new
+            {
+                item.TeachingAssignmentId,
+                item.TimeSlotId,
+                RoomId = context.Rooms.Any(room => room.Id == item.RoomId && room.IsActive) ? item.RoomId : null,
+            })
+            .ToListAsync(cancellationToken))
+            .ToLookup(item => item.TeachingAssignmentId);
+        var newSlots = await MatchSlotsAsync(sourceId, semester, cancellationToken);
         foreach (var row in rows)
         {
             var copy = new ClassSemester
@@ -325,16 +350,44 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
             }
 
             context.ClassSemesters.Add(copy);
-            context.TeachingAssignments.AddRange(assignments[row.Settings.Id].Select(old => new TeachingAssignment
+            foreach (var old in assignments[row.Settings.Id])
             {
-                ClassSemester = copy,
-                SubjectId = old.SubjectId,
-                TeacherId = old.TeacherId,
-                LessonsPerWeek = old.LessonsPerWeek,
-                DoublePeriodCount = old.DoublePeriodCount,
-                MaxLessonsPerDay = old.MaxLessonsPerDay,
-            }));
+                var assignment = new TeachingAssignment
+                {
+                    ClassSemester = copy,
+                    SubjectId = old.SubjectId,
+                    TeacherId = old.TeacherId,
+                    LessonsPerWeek = old.LessonsPerWeek,
+                    DoublePeriodCount = old.DoublePeriodCount,
+                    MaxLessonsPerDay = old.MaxLessonsPerDay,
+                };
+                context.TeachingAssignments.Add(assignment);
+                context.PinnedLessons.AddRange(pinned[old.Id].Select(lesson => new PinnedLesson
+                {
+                    TeachingAssignment = assignment,
+                    TimeSlotId = newSlots[lesson.TimeSlotId],
+                    RoomId = lesson.RoomId,
+                }));
+            }
         }
+    }
+
+    /// <returns>For each period of the source the same period of the copy.</returns>
+    private async Task<Dictionary<long, long>> MatchSlotsAsync(
+        long? sourceId, Semester copy, CancellationToken cancellationToken)
+    {
+        var copies = copy.Sessions
+            .SelectMany(session => session.Slots, (session, slot) => (session, slot))
+            .ToDictionary(
+                item => (item.session.DayOfWeek, item.session.Session, item.slot.PeriodIndex),
+                item => item.slot.Id);
+        var source = await SemestersWithWeek().AsNoTracking()
+            .SingleOrDefaultAsync(semester => semester.Id == sourceId, cancellationToken);
+        return (source?.Sessions ?? [])
+            .SelectMany(session => session.Slots, (session, slot) => (session, slot))
+            .ToDictionary(
+                item => item.slot.Id,
+                item => copies[(item.session.DayOfWeek, item.session.Session, item.slot.PeriodIndex)]);
     }
 
     private void SetWeek(Semester semester, IReadOnlyList<SessionTimes> wanted)
