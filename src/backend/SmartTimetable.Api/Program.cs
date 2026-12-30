@@ -49,6 +49,9 @@ api.MapUsers();
 api.MapAuditLogs();
 api.MapSchoolYears();
 api.MapSemesters();
+api.MapCatalogue();
+api.MapTeachers();
+api.MapClasses();
 
 await app.Services.MigrateDatabaseAsync();
 await app.RunAsync();

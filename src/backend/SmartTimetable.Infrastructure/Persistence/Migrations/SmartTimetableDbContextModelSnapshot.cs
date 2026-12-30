@@ -17,6 +17,144 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.ClassSemester", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("ClassId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("class_id");
+
+                    b.Property<long?>("HomeRoomId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("home_room_id");
+
+                    b.Property<long?>("HomeroomTeacherId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("homeroom_teacher_id");
+
+                    b.Property<int>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("row_version");
+
+                    b.Property<long>("SemesterId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("semester_id");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "SemesterId");
+
+                    b.HasIndex("HomeRoomId");
+
+                    b.HasIndex("HomeroomTeacherId");
+
+                    b.HasIndex(new[] { "ClassId", "SemesterId" }, "ux_class_semesters")
+                        .IsUnique();
+
+                    b.HasIndex(new[] { "SemesterId", "HomeroomTeacherId" }, "ux_class_semesters_teacher")
+                        .IsUnique();
+
+                    b.ToTable("class_semesters", (string)null);
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.Room", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("code");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<long?>("RoomTypeId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("room_type_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomTypeId");
+
+                    b.HasIndex(new[] { "Code" }, "ux_rooms_code")
+                        .IsUnique();
+
+                    b.ToTable("rooms", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_rooms_is_active", "is_active IN (0,1)");
+                        });
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.RoomType", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "Name" }, "ux_room_types_name")
+                        .IsUnique();
+
+                    b.ToTable("room_types", (string)null);
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.SchoolClass", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Grade")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("grade");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<long>("SchoolYearId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("school_year_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "SchoolYearId", "Name" }, "ux_classes_name")
+                        .IsUnique();
+
+                    b.ToTable("classes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_classes_is_active", "is_active IN (0,1)");
+                        });
+                });
+
             modelBuilder.Entity("SmartTimetable.Domain.Academic.SchoolYear", b =>
                 {
                     b.Property<long>("Id")
@@ -104,6 +242,130 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_semesters_fixed_room", "classes_have_fixed_room IN (0,1)");
 
                             t.HasCheckConstraint("ck_semesters_visibility", "timetable_visibility IN ('SCHOOL','RELATED')");
+                        });
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.Subject", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("code");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<string>("RoomNeed")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("room_need");
+
+                    b.Property<long?>("RoomTypeId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("room_type_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomTypeId");
+
+                    b.HasIndex(new[] { "Code" }, "ux_subjects_code")
+                        .IsUnique();
+
+                    b.ToTable("subjects", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_subjects_is_active", "is_active IN (0,1)");
+
+                            t.HasCheckConstraint("ck_subjects_kind", "kind IN ('ACADEMIC','ACTIVITY')");
+
+                            t.HasCheckConstraint("ck_subjects_room_need", "room_need IN ('STANDARD','SPECIAL','NONE')");
+
+                            t.HasCheckConstraint("ck_subjects_room_type", "(room_need = 'SPECIAL') = (room_type_id IS NOT NULL)");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            Code = "CHAOCO",
+                            IsActive = true,
+                            Kind = "ACTIVITY",
+                            Name = "Chào cờ",
+                            RoomNeed = "NONE"
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            Code = "SHL",
+                            IsActive = true,
+                            Kind = "ACTIVITY",
+                            Name = "Sinh hoạt lớp",
+                            RoomNeed = "STANDARD"
+                        });
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.Teacher", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("code");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("full_name");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_active");
+
+                    b.Property<int>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("row_version");
+
+                    b.Property<long>("SubjectId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("subject_id");
+
+                    b.Property<long?>("UserId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "SubjectId" }, "ix_teachers_subject");
+
+                    b.HasIndex(new[] { "Code" }, "ux_teachers_code")
+                        .IsUnique();
+
+                    b.HasIndex(new[] { "UserId" }, "ux_teachers_user")
+                        .IsUnique();
+
+                    b.ToTable("teachers", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_teachers_is_active", "is_active IN (0,1)");
                         });
                 });
 
@@ -558,6 +820,23 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                     b.ToTable("application_settings", (string)null);
                 });
 
+            modelBuilder.Entity("class_allowed_sessions", b =>
+                {
+                    b.Property<long>("ClassSemesterId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("class_semester_id");
+
+                    b.Property<long>("DaySessionId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("day_session_id");
+
+                    b.HasKey("ClassSemesterId", "DaySessionId");
+
+                    b.HasIndex("DaySessionId");
+
+                    b.ToTable("class_allowed_sessions");
+                });
+
             modelBuilder.Entity("role_permissions", b =>
                 {
                     b.Property<long>("RoleId")
@@ -734,6 +1013,48 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                     b.ToTable("user_roles");
                 });
 
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.ClassSemester", b =>
+                {
+                    b.HasOne("SmartTimetable.Domain.Academic.SchoolClass", null)
+                        .WithMany()
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartTimetable.Domain.Academic.Room", null)
+                        .WithMany()
+                        .HasForeignKey("HomeRoomId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartTimetable.Domain.Academic.Teacher", null)
+                        .WithMany()
+                        .HasForeignKey("HomeroomTeacherId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartTimetable.Domain.Academic.Semester", null)
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.Room", b =>
+                {
+                    b.HasOne("SmartTimetable.Domain.Academic.RoomType", null)
+                        .WithMany()
+                        .HasForeignKey("RoomTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.SchoolClass", b =>
+                {
+                    b.HasOne("SmartTimetable.Domain.Academic.SchoolYear", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SmartTimetable.Domain.Academic.Semester", b =>
                 {
                     b.HasOne("SmartTimetable.Domain.Academic.SchoolYear", null)
@@ -741,6 +1062,30 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SchoolYearId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.Subject", b =>
+                {
+                    b.HasOne("SmartTimetable.Domain.Academic.RoomType", null)
+                        .WithMany()
+                        .HasForeignKey("RoomTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SmartTimetable.Domain.Academic.Teacher", b =>
+                {
+                    b.HasOne("SmartTimetable.Domain.Academic.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartTimetable.Domain.Identity.User", "User")
+                        .WithOne()
+                        .HasForeignKey("SmartTimetable.Domain.Academic.Teacher", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SmartTimetable.Domain.Academic.TeachingSession", b =>
@@ -775,6 +1120,21 @@ namespace SmartTimetable.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("class_allowed_sessions", b =>
+                {
+                    b.HasOne("SmartTimetable.Domain.Academic.ClassSemester", null)
+                        .WithMany()
+                        .HasForeignKey("ClassSemesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartTimetable.Domain.Academic.TeachingSession", null)
+                        .WithMany()
+                        .HasForeignKey("DaySessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("role_permissions", b =>

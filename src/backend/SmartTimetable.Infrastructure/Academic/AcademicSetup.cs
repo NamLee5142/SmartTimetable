@@ -5,5 +5,9 @@ namespace SmartTimetable.Infrastructure.Academic;
 public static class AcademicSetup
 {
     public static IServiceCollection AddAcademic(this IServiceCollection services) =>
-        services.AddScoped<SchoolCalendarService>();
+        services
+        .AddScoped<SchoolCalendarService>()
+        .AddScoped<CatalogueService>()
+        .AddScoped<TeacherService>()
+        .AddScoped<ClassService>();
 }

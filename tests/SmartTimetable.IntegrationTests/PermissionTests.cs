@@ -32,6 +32,24 @@ public sealed class PermissionTests : IDisposable
         ["PUT /api/school-years/{id:long}"] = [RoleCodes.AcademicManager],
         ["PUT /api/semesters/{id:long}"] = [RoleCodes.AcademicManager],
         ["PUT /api/semesters/{id:long}/time-slots"] = [RoleCodes.AcademicManager],
+        ["GET /api/room-types"] = [RoleCodes.AcademicManager],
+        ["GET /api/rooms"] = [RoleCodes.AcademicManager],
+        ["GET /api/school-years/{id:long}/classes"] = [RoleCodes.AcademicManager],
+        ["GET /api/semesters/{id:long}/classes"] = [RoleCodes.AcademicManager],
+        ["GET /api/subjects"] = [RoleCodes.AcademicManager],
+        ["GET /api/teachers"] = [RoleCodes.AcademicManager],
+        ["GET /api/teachers/{id:long}"] = [RoleCodes.AcademicManager],
+        ["POST /api/room-types"] = [RoleCodes.AcademicManager],
+        ["POST /api/rooms"] = [RoleCodes.AcademicManager],
+        ["POST /api/school-years/{id:long}/classes"] = [RoleCodes.AcademicManager],
+        ["POST /api/subjects"] = [RoleCodes.AcademicManager],
+        ["POST /api/teachers"] = [RoleCodes.AcademicManager],
+        ["PUT /api/classes/{id:long}"] = [RoleCodes.AcademicManager],
+        ["PUT /api/room-types/{id:long}"] = [RoleCodes.AcademicManager],
+        ["PUT /api/rooms/{id:long}"] = [RoleCodes.AcademicManager],
+        ["PUT /api/semesters/{id:long}/classes/{classId:long}"] = [RoleCodes.AcademicManager],
+        ["PUT /api/subjects/{id:long}"] = [RoleCodes.AcademicManager],
+        ["PUT /api/teachers/{id:long}"] = [RoleCodes.AcademicManager],
         ["GET /api/users"] = [RoleCodes.SystemAdmin],
         ["GET /api/users/{id:long}"] = [RoleCodes.SystemAdmin],
         ["POST /api/users"] = [RoleCodes.SystemAdmin],
@@ -144,8 +162,10 @@ public sealed class PermissionTests : IDisposable
         foreach (var endpoint in AllowedRoles.Keys)
         {
             var parts = endpoint.Split(' ');
-            using var request = new HttpRequestMessage(
-                new HttpMethod(parts[0]), parts[1].Replace("{id:long}", "999", StringComparison.Ordinal));
+            var address = parts[1]
+                .Replace("{id:long}", "999", StringComparison.Ordinal)
+                .Replace("{classId:long}", "999", StringComparison.Ordinal);
+            using var request = new HttpRequestMessage(new HttpMethod(parts[0]), address);
             if (request.Method != HttpMethod.Get)
             {
                 request.Content = JsonContent.Create(new { });

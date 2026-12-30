@@ -18,4 +18,15 @@ public static class AuditActions
     public const string SemesterCreated = "SEMESTER_CREATED";
     public const string SemesterChanged = "SEMESTER_CHANGED";
     public const string TimeSlotsChanged = "TIME_SLOTS_CHANGED";
+    public const string RoomTypeCreated = "ROOM_TYPE_CREATED";
+    public const string RoomTypeChanged = "ROOM_TYPE_CHANGED";
+    public const string RoomCreated = "ROOM_CREATED";
+    public const string RoomChanged = "ROOM_CHANGED";
+    public const string SubjectCreated = "SUBJECT_CREATED";
+    public const string SubjectChanged = "SUBJECT_CHANGED";
+    public const string TeacherCreated = "TEACHER_CREATED";
+    public const string TeacherChanged = "TEACHER_CHANGED";
+    public const string ClassCreated = "CLASS_CREATED";
+    public const string ClassChanged = "CLASS_CHANGED";
+    public const string ClassSettingsChanged = "CLASS_SETTINGS_CHANGED";
 }

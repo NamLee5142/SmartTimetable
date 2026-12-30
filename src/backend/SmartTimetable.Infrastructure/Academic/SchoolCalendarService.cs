@@ -106,7 +106,10 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
         return ChangeResult.Done(yearId);
     }
 
-    /// <param name="copyFromId">A semester whose settings and week are taken over.</param>
+    /// <param name="copyFromId">
+    /// A semester whose settings and week are taken over. Within one school year the settings of the classes
+    /// are taken over as well.
+    /// </param>
     public async Task<ChangeResult> CreateSemesterAsync(
         long actorId,
         long yearId,
@@ -145,12 +148,19 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
 
         year.Semesters.Add(semester);
         await context.SaveChangesAsync(cancellationToken);
+        await CopyClassSettingsAsync(copyFromId, semester, cancellationToken);
         audit.Add(
             AuditActions.SemesterCreated,
             actorId,
             nameof(Semester),
             semester.Id,
-            newValue: new { SchoolYear = year.Name, Semester = ValuesOf(semester), Week = Summarize(semester) });
+            newValue: new
+            {
+                SchoolYear = year.Name,
+                Semester = ValuesOf(semester),
+                Week = Summarize(semester),
+                CopiedFromSemesterId = copyFromId,
+            });
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return ChangeResult.Done(semester.Id);
@@ -216,6 +226,7 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
         }
 
         var before = Summarize(semester);
+        await RemoveFromClassesAsync(semester, sessions, cancellationToken);
         SetWeek(semester, sessions);
         var after = Summarize(semester);
         if (!before.SequenceEqual(after))
@@ -242,11 +253,77 @@ public sealed class SchoolCalendarService(SmartTimetableDbContext context, Audit
             : null;
     }
 
+    private static List<TeachingSession> DroppedSessions(Semester semester, IReadOnlyList<SessionTimes> wanted) =>
+    [
+        .. semester.Sessions.Where(
+            item => !wanted.Any(row => row.DayOfWeek == item.DayOfWeek && row.Session == item.Session)),
+    ];
+
+    /// <summary>Classes can no longer have lessons in sessions that the school gives up.</summary>
+    private async Task RemoveFromClassesAsync(
+        Semester semester, IReadOnlyList<SessionTimes> wanted, CancellationToken cancellationToken)
+    {
+        var dropped = DroppedSessions(semester, wanted);
+        if (dropped.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var settings in await context.ClassSemesters
+            .Include(item => item.AllowedSessions)
+            .Where(item => item.SemesterId == semester.Id)
+            .ToListAsync(cancellationToken))
+        {
+            foreach (var session in dropped.Where(settings.AllowedSessions.Contains))
+            {
+                settings.AllowedSessions.Remove(session);
+                context.Entry(settings).Property(item => item.RowVersion).IsModified = true;
+            }
+        }
+
+        // The links have to be gone before the sessions themselves
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Teachers and rooms that are no longer in use are left out.</summary>
+    private async Task CopyClassSettingsAsync(
+        long? sourceId, Semester semester, CancellationToken cancellationToken)
+    {
+        var rows = await context.ClassSemesters.AsNoTracking()
+            .Include(item => item.AllowedSessions)
+            .Where(item => item.SemesterId == sourceId
+                && context.Classes.Any(row => row.Id == item.ClassId
+                    && row.IsActive
+                    && row.SchoolYearId == semester.SchoolYearId))
+            .Select(item => new
+            {
+                Settings = item,
+                TeacherIsActive = context.Teachers.Any(row => row.Id == item.HomeroomTeacherId && row.IsActive),
+                RoomIsActive = context.Rooms.Any(row => row.Id == item.HomeRoomId && row.IsActive),
+            })
+            .ToListAsync(cancellationToken);
+        foreach (var row in rows)
+        {
+            var copy = new ClassSemester
+            {
+                ClassId = row.Settings.ClassId,
+                SemesterId = semester.Id,
+                HomeroomTeacherId = row.TeacherIsActive ? row.Settings.HomeroomTeacherId : null,
+                HomeRoomId = row.RoomIsActive ? row.Settings.HomeRoomId : null,
+            };
+            foreach (var old in row.Settings.AllowedSessions)
+            {
+                copy.AllowedSessions.Add(semester.Sessions.Single(
+                    session => session.DayOfWeek == old.DayOfWeek && session.Session == old.Session));
+            }
+
+            context.ClassSemesters.Add(copy);
+        }
+    }
+
     private void SetWeek(Semester semester, IReadOnlyList<SessionTimes> wanted)
     {
-        foreach (var old in semester.Sessions
-            .Where(item => !wanted.Any(row => row.DayOfWeek == item.DayOfWeek && row.Session == item.Session))
-            .ToList())
+        foreach (var old in DroppedSessions(semester, wanted))
         {
             context.RemoveRange(old.Slots);
             context.Remove(old);

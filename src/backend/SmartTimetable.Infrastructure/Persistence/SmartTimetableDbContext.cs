@@ -21,6 +21,18 @@ public sealed partial class SmartTimetableDbContext(DbContextOptions<SmartTimeta
 
     public DbSet<Semester> Semesters => Set<Semester>();
 
+    public DbSet<RoomType> RoomTypes => Set<RoomType>();
+
+    public DbSet<Room> Rooms => Set<Room>();
+
+    public DbSet<Subject> Subjects => Set<Subject>();
+
+    public DbSet<Teacher> Teachers => Set<Teacher>();
+
+    public DbSet<SchoolClass> Classes => Set<SchoolClass>();
+
+    public DbSet<ClassSemester> ClassSemesters => Set<ClassSemester>();
+
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<ApplicationSetting> ApplicationSettings => Set<ApplicationSetting>();
@@ -46,6 +58,8 @@ public sealed partial class SmartTimetableDbContext(DbContextOptions<SmartTimeta
         configurationBuilder.Properties<Session>().HaveConversion<EnumCodeConverter<Session>>();
         configurationBuilder.Properties<TimetableVisibility>()
             .HaveConversion<EnumCodeConverter<TimetableVisibility>>();
+        configurationBuilder.Properties<SubjectKind>().HaveConversion<EnumCodeConverter<SubjectKind>>();
+        configurationBuilder.Properties<RoomNeed>().HaveConversion<EnumCodeConverter<RoomNeed>>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
