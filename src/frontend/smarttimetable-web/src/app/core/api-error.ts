@@ -15,6 +15,13 @@ const messages: Record<string, string> = {
   current_password_wrong: 'Mật khẩu hiện tại không đúng.',
   password_change_required: 'Bạn cần đổi mật khẩu trước khi tiếp tục.',
   validation_failed: 'Hãy sửa các ô được đánh dấu.',
+  name_taken: 'Tên này đã được dùng.',
+  changed_by_someone_else:
+    'Người khác vừa thay đổi dữ liệu này. Hãy tải lại trang rồi sửa lại để không ghi đè lên nhau.',
+  removed_period_has_pinned_lessons:
+    'Không thể bỏ tiết học đang có tiết được ghim. Hãy bỏ ghim trước.',
+  school_year_not_found: 'Không tìm thấy năm học này.',
+  semester_not_found: 'Không tìm thấy học kỳ này.',
 };
 
 const passwordMessages: Record<string, string> = {
@@ -22,6 +29,15 @@ const passwordMessages: Record<string, string> = {
   blank: 'Mật khẩu không được chỉ gồm khoảng trắng.',
   same_as_username: 'Mật khẩu không được trùng với tên đăng nhập.',
   same_as_current: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
+};
+
+/** Used when a field has no message of its own for the code. */
+const codeMessages: Record<string, string> = {
+  required: 'Hãy nhập ô này.',
+  length: 'Ô này không được để trống hoặc quá dài.',
+  before_start: 'Giờ kết thúc phải sau giờ bắt đầu.',
+  overlap: 'Giờ bị chồng với tiết trước đó.',
+  count: 'Mỗi buổi có từ 1 đến 6 tiết.',
 };
 
 const fieldMessages: Record<string, Record<string, string>> = {
@@ -32,6 +48,19 @@ const fieldMessages: Record<string, Record<string, string>> = {
   displayName: { length: 'Hãy nhập họ tên, tối đa 100 ký tự.' },
   password: passwordMessages,
   newPassword: passwordMessages,
+  startDate: {
+    required: 'Hãy chọn ngày bắt đầu.',
+    semester_outside: 'Có học kỳ bắt đầu trước ngày này.',
+    outside_school_year: 'Học kỳ phải nằm trong thời gian của năm học.',
+    overlaps_semester: 'Thời gian bị trùng với học kỳ khác của năm học.',
+  },
+  endDate: {
+    required: 'Hãy chọn ngày kết thúc dự kiến. Bạn có thể sửa lại sau.',
+    before_start: 'Ngày kết thúc phải sau ngày bắt đầu.',
+    semester_outside: 'Có học kỳ kết thúc sau ngày này.',
+    outside_school_year:
+      'Học kỳ phải nằm trong thời gian của năm học. Hãy kéo dài năm học trước nếu cần.',
+  },
 };
 
 // No answer at all, or a proxy that got no answer
@@ -44,7 +73,7 @@ export function describeError(error: unknown): ApiError {
   const code = body?.code ?? '';
   const fields = Object.entries(body?.errors ?? {}).map(([field, codes]) => [
     field,
-    fieldMessages[field]?.[codes[0]] ?? 'Giá trị không hợp lệ.',
+    fieldMessages[field]?.[codes[0]] ?? codeMessages[codes[0]] ?? 'Giá trị không hợp lệ.',
   ]);
   return {
     code,

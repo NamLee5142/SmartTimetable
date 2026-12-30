@@ -29,7 +29,7 @@ export class TextField {
   readonly label = input.required<string>();
   readonly control = input.required<FormControl<string>>();
   readonly autocomplete = input('off');
-  readonly type = input<'text' | 'password'>('text');
+  readonly type = input<'text' | 'password' | 'date'>('text');
   readonly hint = input('');
   readonly error = input<string>();
 }

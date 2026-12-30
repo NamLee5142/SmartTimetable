@@ -1,0 +1,110 @@
+<p><a routerLink="/school-years">← Tất cả năm học</a></p>
+<h1>{{ id() === 'new' ? 'Thêm năm học' : 'Năm học ' + (year()?.name ?? '') }}</h1>
+@if (loading.message()) {
+  <p class="alert" role="alert">{{ loading.message() }}</p>
+}
+@if (id() === 'new' || year()) {
+  <section class="panel">
+    <h2>Thông tin năm học</h2>
+    <form [formGroup]="yearForm" (ngSubmit)="saveYear()">
+      @if (saving.message()) {
+        <p class="alert" role="alert">{{ saving.message() }}</p>
+      } @else if (saved()) {
+        <p class="notice" role="status">Đã lưu.</p>
+      }
+      <app-text-field
+        name="yearName"
+        label="Tên năm học"
+        hint="Ví dụ: 2026-2027"
+        [control]="yearForm.controls.name"
+        [error]="saving.fields()['name']"
+      />
+      <app-text-field
+        name="yearStart"
+        label="Ngày bắt đầu"
+        type="date"
+        [control]="yearForm.controls.startDate"
+        [error]="saving.fields()['startDate']"
+      />
+      <app-text-field
+        name="yearEnd"
+        label="Ngày kết thúc (dự kiến)"
+        type="date"
+        hint="Nếu chưa chắc chắn, hãy chọn ngày gần đúng rồi sửa lại sau."
+        [control]="yearForm.controls.endDate"
+        [error]="saving.fields()['endDate']"
+      />
+      @if (year()) {
+        <label class="choice">
+          <input type="checkbox" formControlName="isActive" />
+          Đang dùng
+        </label>
+      }
+      <button type="submit" class="primary" [disabled]="saving.busy()">
+        {{ year() ? 'Lưu năm học' : 'Tạo năm học' }}
+      </button>
+    </form>
+  </section>
+}
+@if (year(); as current) {
+  <section class="panel">
+    <h2>Học kỳ</h2>
+    <ul>
+      @for (semester of current.semesters; track semester.id) {
+        <li>
+          <a [routerLink]="['/semesters', semester.id]">{{ semester.name }}</a>
+          <span class="muted">
+            {{ formatDate(semester.startDate) }} – {{ formatDate(semester.endDate) }}
+          </span>
+        </li>
+      } @empty {
+        <li>Chưa có học kỳ.</li>
+      }
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Thêm học kỳ</h2>
+    <form [formGroup]="semesterForm" (ngSubmit)="addSemester(current.id)">
+      @if (adding.message()) {
+        <p class="alert" role="alert">{{ adding.message() }}</p>
+      }
+      <app-text-field
+        name="semesterName"
+        label="Tên học kỳ"
+        hint="Ví dụ: Học kỳ I"
+        [control]="semesterForm.controls.name"
+        [error]="adding.fields()['name']"
+      />
+      <app-text-field
+        name="semesterStart"
+        label="Ngày bắt đầu"
+        type="date"
+        [control]="semesterForm.controls.startDate"
+        [error]="adding.fields()['startDate']"
+      />
+      <app-text-field
+        name="semesterEnd"
+        label="Ngày kết thúc (dự kiến)"
+        type="date"
+        [control]="semesterForm.controls.endDate"
+        [error]="adding.fields()['endDate']"
+      />
+      @if (sources().length > 0) {
+        <div>
+          <label for="copyFrom">Chép cấu hình từ</label>
+          <select id="copyFrom" formControlName="copyFrom" aria-describedby="copyFrom-hint">
+            <option value="">Không chép</option>
+            @for (source of sources(); track source.id) {
+              <option [value]="source.id">{{ source.label }}</option>
+            }
+          </select>
+          <p class="field-hint" id="copyFrom-hint">
+            Chép khung tiết học, cài đặt và quy tắc. Trong cùng năm học thì chép cả cài đặt lớp,
+            phân công và tiết đã ghim.
+          </p>
+        </div>
+      }
+      <button type="submit" class="primary" [disabled]="adding.busy()">Tạo học kỳ</button>
+    </form>
+  </section>
+}

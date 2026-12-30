@@ -8,6 +8,7 @@ export interface NavigationItem {
 
 export const navigation: readonly NavigationItem[] = [
   { label: 'Trang chủ', path: '/' },
+  { label: 'Năm học và tiết học', permission: 'academic.read', path: '/school-years' },
   { label: 'Dữ liệu trường', permission: 'academic.read' },
   { label: 'Xếp thời khóa biểu', permission: 'scheduling.read' },
   { label: 'Thời khóa biểu', permission: 'timetable.read_published' },

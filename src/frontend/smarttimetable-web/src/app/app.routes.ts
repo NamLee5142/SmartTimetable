@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { allowDuring } from './core/session.guard';
+import { allowDuring, confirmLeaving, requirePermission } from './core/session.guard';
 import { ChangePassword } from './features/auth/change-password';
 import { Login } from './features/auth/login';
 import { Setup } from './features/auth/setup';
@@ -38,6 +38,28 @@ export const routes: Routes = [
     canActivate: [allowDuring('ready')],
     children: [
       { path: '', pathMatch: 'full', title: 'Trang chủ | SmartTimetable', component: Home },
+      {
+        path: 'school-years',
+        title: 'Năm học | SmartTimetable',
+        canActivate: [requirePermission('academic.read')],
+        loadComponent: async () =>
+          (await import('./features/school-calendar/school-years')).SchoolYears,
+      },
+      {
+        path: 'school-years/:id',
+        title: 'Năm học | SmartTimetable',
+        canActivate: [requirePermission('academic.read')],
+        loadComponent: async () =>
+          (await import('./features/school-calendar/school-year-page')).SchoolYearPage,
+      },
+      {
+        path: 'semesters/:id',
+        title: 'Học kỳ | SmartTimetable',
+        canActivate: [requirePermission('academic.read')],
+        canDeactivate: [confirmLeaving],
+        loadComponent: async () =>
+          (await import('./features/school-calendar/semester-page')).SemesterPage,
+      },
       { path: '**', title: 'Không tìm thấy trang | SmartTimetable', component: NotFound },
     ],
   },
