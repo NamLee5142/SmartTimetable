@@ -35,9 +35,18 @@ export interface TeachingSession {
   periods: { start: string | null; end: string | null }[];
 }
 
-/** Classes refer to sessions by their id. */
+export interface SavedPeriod {
+  id: number;
+  /** Counted from 1 in its session. */
+  index: number;
+  start: string;
+  end: string;
+}
+
+/** Classes refer to sessions by their id, pinned lessons to periods. */
 export interface SavedSession extends TeachingSession {
   id: number;
+  periods: SavedPeriod[];
 }
 
 export interface Semester extends SemesterSummary {

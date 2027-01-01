@@ -8,16 +8,16 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { EditingPage } from '../../core/session.guard';
 import { Submission } from '../../core/submission';
 import { SchoolCalendarApi, Semester } from './school-calendar.api';
+import { SemesterHeader } from './semester-header';
 import { SemesterSettings } from './semester-settings';
 import { WeekEditor } from './week-editor';
 
 @Component({
   host: { '(window:beforeunload)': 'warnBeforeClosing($event)' },
-  imports: [RouterLink, SemesterSettings, WeekEditor],
+  imports: [SemesterHeader, SemesterSettings, WeekEditor],
   selector: 'app-semester-page',
   template: `
     @if (loading.message()) {
@@ -29,11 +29,7 @@ import { WeekEditor } from './week-editor';
       }
     }
     @if (semester(); as current) {
-      <p><a [routerLink]="['/school-years', current.schoolYearId]">← Quay lại năm học</a></p>
-      <div class="page-head">
-        <h1>{{ current.name }}</h1>
-        <a [routerLink]="['/semesters', current.id, 'classes']">Cài đặt lớp</a>
-      </div>
+      <app-semester-header [semester]="current" />
       <app-week-editor [semester]="current" [locked]="locked()" (changed)="refresh()" />
       <app-semester-settings [semester]="current" [locked]="locked()" (changed)="refresh()" />
     }

@@ -7,12 +7,13 @@ import { EditDialog } from '../../shared/edit-dialog';
 import { RecordEditor } from '../../shared/record-editor';
 import { SelectField } from '../../shared/select-field';
 import { SavedSession, SchoolCalendarApi, Semester } from '../school-calendar/school-calendar.api';
+import { SemesterHeader } from '../school-calendar/semester-header';
 import { dayNames } from '../school-calendar/week';
 import { ClassSettings, Room, SchoolDataApi, Teacher } from './school-data.api';
 
 /** Homeroom teachers, fixed rooms and allowed sessions of all classes in one semester. */
 @Component({
-  imports: [EditDialog, ReactiveFormsModule, RouterLink, SelectField],
+  imports: [EditDialog, ReactiveFormsModule, RouterLink, SelectField, SemesterHeader],
   selector: 'app-class-settings-page',
   templateUrl: './class-settings.html',
 })

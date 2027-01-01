@@ -12,6 +12,41 @@ export const dayNames = [
   'Chủ nhật',
 ];
 
+/** A period by its place in the week. */
+export interface Slot {
+  dayOfWeek: number;
+  session: SessionCode;
+  /** Counted from 1 in its session. */
+  period: number;
+}
+
+const sessionNames: Record<SessionCode, string> = { MORNING: 'sáng', AFTERNOON: 'chiều' };
+
+/** For example "Thứ Hai sáng, tiết 1". */
+export function slotName({ dayOfWeek, session, period }: Slot): string {
+  return `${dayNames[dayOfWeek - 1]} ${sessionNames[session]}, tiết ${period}`;
+}
+
+/** For example "Thứ Hai sáng, tiết 1, 2; Thứ Ba chiều, tiết 3". */
+export function describeSlots(slots: readonly Slot[]): string {
+  const texts = new Map<string, string>();
+  for (const slot of slots) {
+    const key = `${slot.dayOfWeek} ${slot.session}`;
+    const text = texts.get(key);
+    texts.set(key, text ? `${text}, ${slot.period}` : slotName(slot));
+  }
+  return [...texts.values()].join('; ');
+}
+
+export function slotKey({ dayOfWeek, session, period }: Slot): string {
+  return `${dayOfWeek} ${session} ${period}`;
+}
+
+export function parseSlot(key: string): Slot {
+  const [dayOfWeek, session, period] = key.split(' ');
+  return { dayOfWeek: Number(dayOfWeek), session: session as SessionCode, period: Number(period) };
+}
+
 export interface Period {
   /** HH:MM, or empty while the person has not typed it. */
   start: string;

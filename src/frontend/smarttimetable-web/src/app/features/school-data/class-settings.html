@@ -2,10 +2,7 @@
   <p class="alert" role="alert">{{ loading.message() }}</p>
 }
 @if (semester(); as current) {
-  <p>
-    <a [routerLink]="['/semesters', current.id]">← Quay lại {{ current.name }}</a>
-  </p>
-  <h1>Cài đặt lớp, {{ current.name }}</h1>
+  <app-semester-header [semester]="current" title="Cài đặt lớp" />
   @if (editor.saved()) {
     <p class="notice" role="status">{{ editor.saved() }}</p>
   }

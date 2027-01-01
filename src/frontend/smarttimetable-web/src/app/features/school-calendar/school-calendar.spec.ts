@@ -20,7 +20,7 @@ const semester: Semester = {
       id: 1,
       dayOfWeek: 1,
       session: 'MORNING',
-      periods: [{ start: '07:00:00', end: '07:45:00' }],
+      periods: [{ id: 31, index: 1, start: '07:00:00', end: '07:45:00' }],
     },
   ],
   version: 3,
@@ -150,16 +150,21 @@ describe('School calendar', () => {
         },
       ],
     });
-    const periods = [{ start: '07:00:00', end: '07:45:00' }, second];
+    const last = { ...second, id: 32, index: 2 };
     const saved: Semester = {
       ...semester,
       sessions: [
-        { id: 1, dayOfWeek: 1, session: 'MORNING', periods },
+        {
+          id: 1,
+          dayOfWeek: 1,
+          session: 'MORNING',
+          periods: [semester.sessions[0].periods[0], last],
+        },
         {
           id: 2,
           dayOfWeek: 2,
           session: 'MORNING',
-          periods: [{ start: '07:15:00', end: '07:45:00' }, second],
+          periods: [{ id: 33, index: 1, start: '07:15:00', end: '07:45:00' }, last],
         },
       ],
       version: 4,

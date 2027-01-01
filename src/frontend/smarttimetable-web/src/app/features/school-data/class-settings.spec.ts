@@ -6,7 +6,7 @@ const session = (id: number, dayOfWeek: number, code: SavedSession['session']): 
   id,
   dayOfWeek,
   session: code,
-  periods: [{ start: '07:00:00', end: '07:45:00' }],
+  periods: [{ id: id + 100, index: 1, start: '07:00:00', end: '07:45:00' }],
 });
 const semester: Semester = {
   id: 7,

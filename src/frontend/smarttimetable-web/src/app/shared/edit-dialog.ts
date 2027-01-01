@@ -2,8 +2,10 @@ import {
   afterNextRender,
   Component,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
+  Injector,
   input,
   output,
   viewChild,
@@ -22,7 +24,7 @@ import { Submission } from '../core/submission';
       width: min(32rem, 100% - 2rem);
       padding: 1.25rem 1.5rem 0;
       /* Fields that get the focus stay above the buttons */
-      scroll-padding-bottom: 6rem;
+      scroll-padding-bottom: 8rem;
       color: inherit;
       border: 1px solid var(--border);
       border-radius: 0.5rem;
@@ -74,11 +76,24 @@ export class EditDialog {
     // Closing by removing the element does not return the focus by itself
     const opener = document.activeElement;
     afterNextRender(() => this.dialog().nativeElement.showModal());
+    const injector = inject(Injector);
+    effect(() => {
+      if (Object.keys(this.submission().fields()).length > 0) {
+        afterNextRender(() => this.showFirstError(), { injector });
+      }
+    });
     inject(DestroyRef).onDestroy(() => {
       if (opener instanceof HTMLElement) {
         opener.focus();
       }
     });
+  }
+
+  /** In a long form the wrong field may be out of sight. */
+  private showFirstError(): void {
+    const dialog = this.dialog().nativeElement;
+    dialog.querySelector<HTMLElement>('[aria-invalid]')?.focus();
+    dialog.querySelector('.field-error')?.scrollIntoView({ block: 'nearest' });
   }
 
   protected cancel(): void {

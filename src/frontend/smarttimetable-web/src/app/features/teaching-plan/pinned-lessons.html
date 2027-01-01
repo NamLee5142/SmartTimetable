@@ -1,0 +1,185 @@
+@if (loading.message() || removing.message(); as message) {
+  <p class="alert" role="alert">{{ message }}</p>
+}
+@if (semester(); as current) {
+  <app-semester-header [semester]="current" title="Ghim tiết cố định" />
+  @if (lessonEditor.saved(); as saved) {
+    <p class="notice" role="status">{{ saved }}</p>
+  }
+  @if (result(); as done) {
+    <section class="panel" role="status">
+      <p>
+        {{
+          done.pinned > 0 ? 'Đã ghim cho ' + done.pinned + ' lớp.' : 'Không ghim được cho lớp nào.'
+        }}
+      </p>
+      @if (done.refused.length > 0) {
+        <p>{{ done.refused.length }} lớp không ghim được:</p>
+        <ul>
+          @for (item of done.refused; track item.teachingAssignmentId) {
+            <li>{{ className(item.classId) }}: {{ problemText(item.code) }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+  <p class="muted">
+    Tiết đã ghim giữ nguyên chỗ khi phần mềm xếp thời khóa biểu. Nên ghim Chào cờ của mọi lớp vào
+    cùng một tiết. Những tiết không ghim sẽ được xếp tự động.
+  </p>
+  @if (hasAssignments()) {
+    <div class="buttons">
+      <button type="button" class="primary" (click)="openSchool()">Ghim cho mọi lớp</button>
+      <button type="button" class="secondary" (click)="openLesson()">Ghim cho một lớp</button>
+    </div>
+  } @else {
+    <p>
+      Chưa có phân công nào. Hãy
+      <a [routerLink]="['/semesters', current.id, 'assignments']">thêm phân công</a> trước.
+    </p>
+  }
+  @if (broken().length > 0) {
+    <section class="alert panel" role="alert">
+      <p>Các tiết ghim sau không còn phù hợp. Hãy bỏ ghim hoặc sửa dữ liệu liên quan:</p>
+      <ul>
+        @for (lesson of broken(); track lesson.id) {
+          <li>
+            {{ className(lesson.classId) }}, {{ subjectName(lesson.subjectId) }},
+            {{ slotText(lesson.timeSlotId) }}: {{ problemText(lesson.problem!) }}
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  @if (groups().length > 0) {
+    <div class="scroll">
+      <table class="records">
+        <thead>
+          <tr>
+            <th scope="col">Tiết</th>
+            <th scope="col">Môn</th>
+            <th scope="col">Lớp</th>
+            <th scope="col"><span class="hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (group of groups(); track group.subjectId + ' ' + group.timeSlotId) {
+            @let what = subjectName(group.subjectId) + ', ' + slotText(group.timeSlotId);
+            <tr>
+              <td>{{ slotText(group.timeSlotId) }}</td>
+              <td>{{ subjectName(group.subjectId) }}</td>
+              <td>
+                <ul class="lessons">
+                  @for (lesson of group.lessons; track lesson.id) {
+                    <li>
+                      {{ className(lesson.classId)
+                      }}{{ lesson.roomId ? ' (' + roomCode(lesson.roomId) + ')' : '' }}
+                      <button
+                        type="button"
+                        class="link"
+                        [disabled]="removing.busy()"
+                        [attr.aria-label]="'Bỏ ghim lớp ' + className(lesson.classId) + ', ' + what"
+                        (click)="unpin(lesson)"
+                      >
+                        Bỏ
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </td>
+              <td>
+                @if (group.lessons.length > 1) {
+                  <button
+                    type="button"
+                    class="link"
+                    [disabled]="removing.busy()"
+                    [attr.aria-label]="'Bỏ ghim tất cả, ' + what"
+                    (click)="unpinGroup(group)"
+                  >
+                    Bỏ tất cả
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p>Chưa có tiết nào được ghim.</p>
+  }
+}
+@if (schoolEditor.isOpen()) {
+  <app-edit-dialog
+    title="Ghim một tiết cho mọi lớp"
+    [submission]="schoolEditor.submission"
+    [formGroup]="schoolForm"
+    (ngSubmit)="pinSchool()"
+    (closed)="schoolEditor.close()"
+  >
+    <app-select-field
+      name="subjectId"
+      label="Môn"
+      empty="Chọn môn"
+      hint="Áp dụng cho mọi lớp có phân công môn này. Lớp không học được ở tiết đã chọn sẽ được báo lại."
+      [options]="subjectOptions()"
+      [control]="schoolForm.controls.subjectId"
+      [error]="schoolEditor.submission.fields()['subjectId']"
+    />
+    <app-select-field
+      name="timeSlotId"
+      label="Tiết"
+      empty="Chọn tiết"
+      [options]="slotOptions()"
+      [control]="schoolForm.controls.timeSlotId"
+      [error]="schoolEditor.submission.fields()['timeSlotId']"
+    />
+  </app-edit-dialog>
+}
+@if (lessonEditor.isOpen()) {
+  @let errors = lessonEditor.submission.fields();
+  <app-edit-dialog
+    title="Ghim một tiết cho một lớp"
+    [submission]="lessonEditor.submission"
+    [formGroup]="lessonForm"
+    (ngSubmit)="pinLesson()"
+    (closed)="lessonEditor.close()"
+  >
+    <app-select-field
+      name="classId"
+      label="Lớp"
+      empty="Chọn lớp"
+      [options]="classOptions()"
+      [control]="lessonForm.controls.classId"
+      (change)="clearAfter('classId')"
+    />
+    <app-select-field
+      name="teachingAssignmentId"
+      label="Môn"
+      empty="Chọn môn"
+      [options]="assignmentOptions()"
+      [control]="lessonForm.controls.teachingAssignmentId"
+      [error]="errors['teachingAssignmentId']"
+      (change)="clearAfter('teachingAssignmentId')"
+    />
+    <app-select-field
+      name="timeSlotId"
+      label="Tiết"
+      empty="Chọn tiết"
+      hint="Chỉ hiện các buổi lớp được học."
+      [options]="classSlotOptions()"
+      [control]="lessonForm.controls.timeSlotId"
+      [error]="errors['timeSlotId']"
+    />
+    @if (roomOptions().length > 0) {
+      <app-select-field
+        name="roomId"
+        label="Phòng"
+        empty="Để phần mềm chọn"
+        [options]="roomOptions()"
+        [control]="lessonForm.controls.roomId"
+        [error]="errors['roomId']"
+      />
+    }
+  </app-edit-dialog>
+}

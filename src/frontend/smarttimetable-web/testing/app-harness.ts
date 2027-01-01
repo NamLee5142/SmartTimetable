@@ -24,7 +24,8 @@ export class AppHarness {
   private readonly fixture: ComponentFixture<App>;
 
   constructor() {
-    // The simulated browser cannot open dialogs
+    // The simulated browser can neither open dialogs nor scroll
+    Element.prototype.scrollIntoView ??= () => undefined;
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
       this.open = true;
     };

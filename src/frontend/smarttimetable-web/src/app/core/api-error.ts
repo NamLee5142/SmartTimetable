@@ -28,6 +28,9 @@ const messages: Record<string, string> = {
   room_type_not_found: 'Không tìm thấy loại phòng này.',
   subject_not_found: 'Không tìm thấy môn học này.',
   teacher_not_found: 'Không tìm thấy giáo viên này.',
+  teaching_assignment_not_found: 'Không tìm thấy phân công này.',
+  subject_already_assigned: 'Lớp này đã có phân công môn đó. Hãy sửa phân công đang có.',
+  pinned_lesson_not_found: 'Tiết này đã được bỏ ghim. Hãy tải lại trang.',
 };
 
 const passwordMessages: Record<string, string> = {
@@ -35,6 +38,19 @@ const passwordMessages: Record<string, string> = {
   blank: 'Mật khẩu không được chỉ gồm khoảng trắng.',
   same_as_username: 'Mật khẩu không được trùng với tên đăng nhập.',
   same_as_current: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
+};
+
+/** Why a lesson cannot be pinned, or why a pinned lesson can no longer take place. */
+export const pinProblems: Record<string, string> = {
+  class_not_in_session: 'Lớp không học buổi này.',
+  already_pinned: 'Môn này của lớp đã được ghim ở đây.',
+  class_busy: 'Lớp đã có tiết khác được ghim ở đây.',
+  teacher_busy: 'Giáo viên đã có tiết ở lớp khác được ghim ở đây.',
+  all_lessons_pinned: 'Số tiết ghim đã đủ hoặc vượt số tiết mỗi tuần của phân công.',
+  daily_limit: 'Vượt số tiết tối đa mỗi ngày của phân công này.',
+  unknown: 'Phòng không còn dùng.',
+  unsuitable: 'Phòng không phù hợp với môn hoặc lớp này.',
+  room_busy: 'Phòng đã có tiết khác được ghim ở đây.',
 };
 
 /** Used when a field has no message of its own for the code. */
@@ -61,9 +77,39 @@ const fieldMessages: Record<string, Record<string, string>> = {
   subjectId: {
     required: 'Hãy chọn môn dạy.',
     inactive: 'Môn này đã ngưng dùng.',
+    not_assigned: 'Chưa lớp nào có phân công môn này.',
     has_assignments:
       'Giáo viên đang được phân công dạy môn hiện tại. Hãy ngưng các phân công đó trước khi đổi môn.',
   },
+  classId: {
+    required: 'Hãy chọn lớp.',
+    unknown: 'Lớp này không còn dùng.',
+    not_set_up: 'Lớp chưa được cài đặt cho học kỳ này. Hãy cài đặt ở mục Lớp.',
+  },
+  teacherId: {
+    required: 'Hãy chọn giáo viên.',
+    unknown: 'Giáo viên này đã ngưng dùng. Hãy chọn người khác.',
+    no_homeroom_teacher: 'Lớp chưa có giáo viên chủ nhiệm. Hãy chọn người phụ trách.',
+    other_subject: 'Giáo viên này dạy môn khác.',
+    assignment_inactive: 'Không đổi được giáo viên của phân công đã ngưng.',
+  },
+  lessonsPerWeek: { required: 'Hãy nhập số tiết.', range: 'Hãy nhập số từ 1 đến 84.' },
+  doublePeriodCount: {
+    range: 'Hãy nhập số từ 1 trở lên, hoặc để trống.',
+    too_many: 'Mỗi cặp dùng 2 tiết, nên số cặp này vượt số tiết mỗi tuần.',
+  },
+  maxLessonsPerDay: {
+    range: 'Hãy nhập số từ 1 đến 12, hoặc để trống.',
+    too_few_for_double_period: 'Có tiết đôi thì cần cho phép ít nhất 2 tiết mỗi ngày.',
+  },
+  teachingAssignmentId: { required: 'Hãy chọn lớp và môn.' },
+  timeSlotId: { ...pinProblems, required: 'Hãy chọn tiết.', unknown: codeMessages['unknown'] },
+  roomId: pinProblems,
+  weight: { range: 'Hãy nhập số từ 1 đến 100.' },
+  'parameters.slots': { required: 'Hãy chọn ít nhất một tiết.' },
+  'parameters.subjectSlots': { required: 'Hãy chọn ít nhất một tiết cho một môn.' },
+  'parameters.subjectIds': { required: 'Hãy chọn ít nhất một môn.' },
+  'parameters.maxLessonsPerDay': { range: 'Hãy nhập số từ 1 đến 12.' },
   roomTypeId: { required: 'Hãy chọn loại phòng.' },
   homeroomTeacherId: { taken: 'Giáo viên này đang chủ nhiệm lớp khác.' },
   displayName: { length: 'Hãy nhập họ tên, tối đa 100 ký tự.' },

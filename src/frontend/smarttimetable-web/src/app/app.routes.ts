@@ -68,6 +68,26 @@ export const routes: Routes = [
           (await import('./features/school-data/class-settings')).ClassSettingsPage,
       },
       {
+        path: 'semesters/:id/assignments',
+        title: 'Phân công giảng dạy | SmartTimetable',
+        canActivate: [requirePermission('academic.read')],
+        loadComponent: async () =>
+          (await import('./features/teaching-plan/assignments')).Assignments,
+      },
+      {
+        path: 'semesters/:id/pinned-lessons',
+        title: 'Ghim tiết cố định | SmartTimetable',
+        canActivate: [requirePermission('academic.read')],
+        loadComponent: async () =>
+          (await import('./features/teaching-plan/pinned-lessons')).PinnedLessons,
+      },
+      {
+        path: 'semesters/:id/rules',
+        title: 'Quy tắc xếp lịch | SmartTimetable',
+        canActivate: [requirePermission('academic.read')],
+        loadComponent: async () => (await import('./features/teaching-plan/rules')).Rules,
+      },
+      {
         path: 'school-data',
         canActivate: [requirePermission('academic.read')],
         loadComponent: async () => (await import('./features/school-data/school-data')).SchoolData,

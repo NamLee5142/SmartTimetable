@@ -29,7 +29,12 @@ export class TextField {
   readonly label = input.required<string>();
   readonly control = input.required<FormControl<string>>();
   readonly autocomplete = input('off');
-  readonly type = input<'text' | 'password' | 'date'>('text');
+  readonly type = input<'text' | 'password' | 'date' | 'number'>('text');
   readonly hint = input('');
   readonly error = input<string>();
+}
+
+/** What was typed into a number field, or nothing when it is empty. */
+export function toNumber(text: string): number | null {
+  return text ? Number(text) : null;
 }
