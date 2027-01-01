@@ -115,6 +115,18 @@ export const routes: Routes = [
           },
         ],
       },
+      {
+        path: 'audit-logs',
+        title: 'Nhật ký | SmartTimetable',
+        canActivate: [requirePermission('audit.read')],
+        loadComponent: async () => (await import('./features/administration/audit-log')).AuditLog,
+      },
+      {
+        path: 'users',
+        title: 'Tài khoản | SmartTimetable',
+        canActivate: [requirePermission('users.read')],
+        loadComponent: async () => (await import('./features/administration/accounts')).Accounts,
+      },
       { path: '**', title: 'Không tìm thấy trang | SmartTimetable', component: NotFound },
     ],
   },

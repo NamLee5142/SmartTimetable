@@ -9,6 +9,7 @@ public static class AuditActions
     public const string PasswordChanged = "PASSWORD_CHANGED";
     public const string LoggedOut = "LOGGED_OUT";
     public const string UserCreated = "USER_CREATED";
+    public const string UserNameChanged = "USER_NAME_CHANGED";
     public const string UserActivated = "USER_ACTIVATED";
     public const string UserDeactivated = "USER_DEACTIVATED";
     public const string UserRolesChanged = "USER_ROLES_CHANGED";

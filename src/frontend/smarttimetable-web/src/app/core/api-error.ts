@@ -30,6 +30,10 @@ const messages: Record<string, string> = {
   teacher_not_found: 'Không tìm thấy giáo viên này.',
   teaching_assignment_not_found: 'Không tìm thấy phân công này.',
   subject_already_assigned: 'Lớp này đã có phân công môn đó. Hãy sửa phân công đang có.',
+  username_taken: 'Tên đăng nhập này đã được dùng.',
+  user_not_found: 'Không tìm thấy tài khoản này.',
+  own_account: 'Bạn không thể làm việc này với tài khoản của chính mình.',
+  last_administrator: 'Cần còn ít nhất một quản trị viên đang hoạt động.',
   pinned_lesson_not_found: 'Tiết này đã được bỏ ghim. Hãy tải lại trang.',
 };
 
@@ -113,6 +117,7 @@ const fieldMessages: Record<string, Record<string, string>> = {
   roomTypeId: { required: 'Hãy chọn loại phòng.' },
   homeroomTeacherId: { taken: 'Giáo viên này đang chủ nhiệm lớp khác.' },
   displayName: { length: 'Hãy nhập họ tên, tối đa 100 ký tự.' },
+  roles: { required: 'Hãy chọn ít nhất một vai trò.' },
   password: passwordMessages,
   newPassword: passwordMessages,
   startDate: {

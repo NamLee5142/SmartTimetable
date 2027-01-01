@@ -66,7 +66,7 @@ public sealed class PermissionTests : IDisposable
         ["POST /api/users/{id:long}/activate"] = [RoleCodes.SystemAdmin],
         ["POST /api/users/{id:long}/deactivate"] = [RoleCodes.SystemAdmin],
         ["POST /api/users/{id:long}/reset-password"] = [RoleCodes.SystemAdmin],
-        ["PUT /api/users/{id:long}/roles"] = [RoleCodes.SystemAdmin],
+        ["PUT /api/users/{id:long}"] = [RoleCodes.SystemAdmin],
     };
 
     private readonly ApiFactory _factory = new();

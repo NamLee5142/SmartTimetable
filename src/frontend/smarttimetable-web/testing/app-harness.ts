@@ -16,6 +16,15 @@ export const manager: CurrentUser = {
   permissions: ['academic.read', 'academic.manage', 'audit.read', 'timetable.read_published'],
 };
 
+export const admin: CurrentUser = {
+  id: 1,
+  username: 'admin',
+  displayName: 'Lê An',
+  mustChangePassword: false,
+  roles: ['SYSTEM_ADMIN'],
+  permissions: ['users.read', 'users.manage', 'system.configure', 'backup.create'],
+};
+
 /** The whole application with a simulated API, used the way a person uses it. */
 export class AppHarness {
   readonly api: HttpTestingController;
@@ -42,12 +51,14 @@ export class AppHarness {
     this.page = this.fixture.nativeElement as HTMLElement;
   }
 
-  /** Waits for the next call to the address and answers it. */
+  /** Waits for the next call to the address, with or without its query, and answers it. */
   async answer(url: string, body: object | null, status = 200, method?: string): Promise<unknown> {
     const call = await vi.waitFor(() => {
       this.fixture.detectChanges();
       return this.api.expectOne(
-        (request) => request.url === url && (!method || request.method === method),
+        (request) =>
+          [request.url, request.urlWithParams].includes(url) &&
+          (!method || request.method === method),
       );
     });
     call.flush(body, { status, statusText: String(status) });

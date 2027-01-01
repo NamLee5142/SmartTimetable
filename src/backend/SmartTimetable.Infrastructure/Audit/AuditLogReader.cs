@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SmartTimetable.Domain.Identity;
 using SmartTimetable.Infrastructure.Persistence;
 
 namespace SmartTimetable.Infrastructure.Audit;
@@ -8,7 +7,7 @@ namespace SmartTimetable.Infrastructure.Audit;
 public sealed record AuditLogFilter(
     string? Action, string? EntityType, long? EntityId, DateTime? From, DateTime? Until);
 
-/// <param name="EntityName">The username when the record is about an account.</param>
+/// <param name="EntityName">What the record is called today.</param>
 public sealed record AuditLogEntry(
     long Id,
     DateTime OccurredAt,
@@ -23,10 +22,16 @@ public sealed record AuditLogEntry(
     string? Reason,
     string? CorrelationId);
 
+/// <param name="Names">The names of all records in the values, by type and id.</param>
+public sealed record AuditLogPage(
+    IReadOnlyList<AuditLogEntry> Items,
+    int Total,
+    IReadOnlyDictionary<string, Dictionary<long, string>> Names);
+
 public sealed class AuditLogReader(SmartTimetableDbContext context)
 {
     /// <returns>One page, newest first, and the number of all matching records.</returns>
-    public async Task<(IReadOnlyList<AuditLogEntry> Entries, int Total)> ReadAsync(
+    public async Task<AuditLogPage> ReadAsync(
         AuditLogFilter filter, int skip, int take, CancellationToken cancellationToken)
     {
         var logs = context.AuditLogs.AsNoTracking();
@@ -68,13 +73,31 @@ public sealed class AuditLogReader(SmartTimetableDbContext context)
                 log.Action,
                 log.EntityType,
                 log.EntityId,
-                context.Users.Where(user => log.EntityType == nameof(User) && user.Id == log.EntityId)
-                    .Select(user => user.Username).FirstOrDefault(),
+                null,
                 log.OldValue,
                 log.NewValue,
                 log.Reason,
                 log.CorrelationId))
             .ToListAsync(cancellationToken);
-        return (entries, await logs.CountAsync(cancellationToken));
+
+        var wanted = new AuditNames(context);
+        foreach (var entry in entries)
+        {
+            wanted.Want(entry.EntityType, entry.EntityId);
+            wanted.WantAllIn(entry.OldValue);
+            wanted.WantAllIn(entry.NewValue);
+        }
+
+        var names = await wanted.FindAsync(cancellationToken);
+        return new AuditLogPage(
+            [
+                .. entries.Select(entry => entry with
+                {
+                    EntityName = names.GetValueOrDefault(entry.EntityType ?? "")
+                        ?.GetValueOrDefault(entry.EntityId ?? 0),
+                }),
+            ],
+            await logs.CountAsync(cancellationToken),
+            names);
     }
 }

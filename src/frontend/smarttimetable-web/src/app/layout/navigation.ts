@@ -15,7 +15,7 @@ export const navigation: readonly NavigationItem[] = [
   { label: 'Yêu cầu của tôi', permission: 'teacher_requests.read_own' },
   { label: 'Yêu cầu giáo viên', permission: 'teacher_requests.read_all' },
   { label: 'Báo cáo', permission: 'reports.read' },
-  { label: 'Nhật ký', permission: 'audit.read' },
-  { label: 'Tài khoản', permission: 'users.read' },
+  { label: 'Nhật ký', permission: 'audit.read', path: '/audit-logs' },
+  { label: 'Tài khoản', permission: 'users.read', path: '/users' },
   { label: 'Sao lưu', permission: 'backup.create' },
 ];

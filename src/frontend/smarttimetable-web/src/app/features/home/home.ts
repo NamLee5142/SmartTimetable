@@ -1,12 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
+import { describeRoles } from '../../core/roles';
 import { Session } from '../../core/session';
-
-const roleNames: Record<string, string> = {
-  TEACHER: 'Giáo viên',
-  ACADEMIC_MANAGER: 'Giáo vụ',
-  PRINCIPAL: 'Hiệu trưởng',
-  SYSTEM_ADMIN: 'Quản trị viên',
-};
 
 @Component({
   selector: 'app-home',
@@ -18,10 +12,5 @@ const roleNames: Record<string, string> = {
 })
 export class Home {
   protected readonly session = inject(Session);
-  protected readonly roles = computed(() =>
-    this.session
-      .user()
-      ?.roles.map((role) => roleNames[role] ?? role)
-      .join(', '),
-  );
+  protected readonly roles = computed(() => describeRoles(this.session.user()?.roles ?? []));
 }
