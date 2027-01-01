@@ -24,6 +24,10 @@ export class AppHarness {
   private readonly fixture: ComponentFixture<App>;
 
   constructor() {
+    // The simulated browser cannot open dialogs
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([sessionInterceptor])),
@@ -54,9 +58,14 @@ export class AppHarness {
   }
 
   shows(text: string): Promise<void> {
+    return this.until(() => expect(this.page.textContent).toContain(text));
+  }
+
+  /** Waits until the page passes the check. */
+  until(check: () => void): Promise<void> {
     return vi.waitFor(() => {
       this.fixture.detectChanges();
-      expect(this.page.textContent).toContain(text);
+      check();
     });
   }
 
@@ -74,7 +83,7 @@ export class AppHarness {
       field.dispatchEvent(new Event('change'));
       form = field.form;
     }
-    form!.dispatchEvent(new Event('submit'));
+    form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   }
 
   press(label: string): void {

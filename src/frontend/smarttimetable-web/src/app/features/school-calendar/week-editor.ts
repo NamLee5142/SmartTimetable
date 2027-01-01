@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Submission } from '../../core/submission';
 import { SchoolCalendarApi, Semester } from './school-calendar.api';
 import {
@@ -18,13 +27,17 @@ import {
   styleUrl: './week-editor.scss',
   templateUrl: './week-editor.html',
 })
-export class WeekEditor implements OnInit {
+export class WeekEditor {
   readonly semester = input.required<Semester>();
+  /** Saving has to wait for the new version of the semester. */
+  readonly locked = input(false);
   readonly changed = output();
 
   private readonly api = inject(SchoolCalendarApi);
-  protected readonly submission = new Submission();
+  readonly submission = new Submission();
   protected readonly saved = signal(false);
+  /** Somebody else changed the week while this person was changing it too. */
+  protected readonly overtaken = signal(false);
   protected readonly dayNames = dayNames;
   protected readonly maxPeriods = maxPeriods;
   protected readonly periodNumbers = Array.from({ length: maxPeriods }, (_, index) => index + 1);
@@ -48,10 +61,11 @@ export class WeekEditor implements OnInit {
     }),
   );
 
-  ngOnInit(): void {
-    const rows = toRows(this.semester().sessions);
-    this.rows.set(rows);
-    this.stored.set(rows);
+  constructor() {
+    effect(() => {
+      const { sessions } = this.semester();
+      untracked(() => this.receive(toRows(sessions)));
+    });
   }
 
   hasChanges(): boolean {
@@ -101,6 +115,9 @@ export class WeekEditor implements OnInit {
   }
 
   protected async save(): Promise<void> {
+    if (this.locked()) {
+      return;
+    }
     const rows = this.rows();
     const taught = rows.filter((row) => row.periods.length > 0);
     const givenUp = this.stored().some(
@@ -119,9 +136,23 @@ export class WeekEditor implements OnInit {
     await this.submission.run(async () => {
       await this.api.changeWeek(id, version, toSessions(taught));
       this.stored.set(rows);
+      this.overtaken.set(false);
       this.saved.set(true);
       this.changed.emit();
     });
+  }
+
+  /** Shows what the API has, unless that would lose what the person typed. */
+  private receive(rows: WeekRow[]): void {
+    if (JSON.stringify(rows) === JSON.stringify(this.stored())) {
+      return;
+    }
+    if (this.hasChanges()) {
+      this.overtaken.set(true);
+    } else {
+      this.rows.set(rows);
+    }
+    this.stored.set(rows);
   }
 
   private setPeriods(target: WeekRow, periods: Period[]): void {

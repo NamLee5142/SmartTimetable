@@ -35,11 +35,16 @@ export interface TeachingSession {
   periods: { start: string | null; end: string | null }[];
 }
 
+/** Classes refer to sessions by their id. */
+export interface SavedSession extends TeachingSession {
+  id: number;
+}
+
 export interface Semester extends SemesterSummary {
   schoolYearId: number;
   classesHaveFixedRoom: boolean | null;
   timetableVisibility: TimetableVisibility;
-  sessions: TeachingSession[];
+  sessions: SavedSession[];
   /** Sent back with a change, so that nobody overwrites a newer change. */
   version: number;
 }

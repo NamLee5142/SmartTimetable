@@ -16,7 +16,12 @@ const semester: Semester = {
   classesHaveFixedRoom: null,
   timetableVisibility: 'SCHOOL',
   sessions: [
-    { dayOfWeek: 1, session: 'MORNING', periods: [{ start: '07:00:00', end: '07:45:00' }] },
+    {
+      id: 1,
+      dayOfWeek: 1,
+      session: 'MORNING',
+      periods: [{ start: '07:00:00', end: '07:45:00' }],
+    },
   ],
   version: 3,
 };
@@ -36,6 +41,10 @@ describe('School calendar', () => {
     await app.answer('/api/semesters/7', semester);
     await app.shows('Khung tiết học trong tuần');
   }
+
+  /** Both forms wait for the new version after one of them was saved. */
+  const unlocked = () =>
+    app.until(() => expect(app.page.querySelector('button.primary[disabled]')).toBeNull());
 
   const time = (label: string) =>
     app.page.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
@@ -141,8 +150,23 @@ describe('School calendar', () => {
         },
       ],
     });
-    await app.answer('/api/semesters/7', { ...semester, version: 4 });
+    const periods = [{ start: '07:00:00', end: '07:45:00' }, second];
+    const saved: Semester = {
+      ...semester,
+      sessions: [
+        { id: 1, dayOfWeek: 1, session: 'MORNING', periods },
+        {
+          id: 2,
+          dayOfWeek: 2,
+          session: 'MORNING',
+          periods: [{ start: '07:15:00', end: '07:45:00' }, second],
+        },
+      ],
+      version: 4,
+    };
+    await app.answer('/api/semesters/7', saved);
     await app.shows('Đã lưu khung tiết học.');
+    await unlocked();
 
     // The next change has to use the new version
     app.press('Chép giờ sang các ngày khác, Thứ Ba, buổi sáng');
@@ -201,12 +225,70 @@ describe('School calendar', () => {
       timetableVisibility: 'SCHOOL',
       version: 3,
     });
-    await app.answer('/api/semesters/7', { ...semester, name: 'HK1', version: 4 }, 200, 'GET');
+    await app.answer(
+      '/api/semesters/7',
+      { ...semester, name: 'HK1', classesHaveFixedRoom: true, version: 4 },
+      200,
+      'GET',
+    );
     await app.shows('Đã lưu thông tin học kỳ.');
     expect(time('Tiết 1 bắt đầu, Thứ Hai, buổi sáng').value).toBe('06:50');
 
     expect(await app.router.navigateByUrl('/')).toBe(false);
     confirm.mockReturnValue(true);
     expect(await app.router.navigateByUrl('/')).toBe(true);
+  });
+
+  it('saves nothing until the new version has arrived', async () => {
+    await openSemester();
+    app.press('Lưu khung tiết học');
+    // While the week is on its way, and while the new version is
+    app.fill({ name: 'HK1' });
+    await app.answer('/api/semesters/7/time-slots', null, 204);
+    await app.shows('Đã lưu khung tiết học.');
+    app.press('Lưu khung tiết học');
+    app.fill({ name: 'HK1' });
+    app.api.expectNone((request) => request.method === 'PUT');
+
+    await app.answer('/api/semesters/7', { ...semester, version: 4 });
+    await unlocked();
+    app.fill({ name: 'HK1' });
+    expect(await app.answer('/api/semesters/7', null, 204, 'PUT')).toMatchObject({
+      name: 'HK1',
+      version: 4,
+    });
+    await app.answer('/api/semesters/7', { ...semester, name: 'HK1', version: 5 }, 200, 'GET');
+  });
+
+  it('offers to load the new version again when that failed', async () => {
+    await openSemester();
+    app.press('Lưu khung tiết học');
+    await app.answer('/api/semesters/7/time-slots', null, 204);
+    await app.answer('/api/semesters/7', null, 503);
+    await app.shows('Không kết nối được với SmartTimetable.');
+
+    app.press('Tải lại dữ liệu');
+    await app.answer('/api/semesters/7', { ...semester, version: 4 });
+    await unlocked();
+    expect(app.page.textContent).not.toContain('Không kết nối được');
+  });
+
+  it('shows changes of other people, and warns when they meet unsaved ones', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await openSemester();
+    app.press('Lưu khung tiết học');
+    await app.answer('/api/semesters/7/time-slots', null, 204);
+    await app.answer('/api/semesters/7', { ...semester, endDate: '2027-01-10', version: 5 });
+    await unlocked();
+    expect(app.field('endDate').value).toBe('2027-01-10');
+    expect(app.page.textContent).not.toContain('Người khác');
+
+    app.field('name').value = 'HK1';
+    app.field('name').dispatchEvent(new Event('input'));
+    app.press('Lưu khung tiết học');
+    await app.answer('/api/semesters/7/time-slots', null, 204);
+    await app.answer('/api/semesters/7', { ...semester, name: 'Kỳ I', version: 7 });
+    await app.shows('Người khác vừa thay đổi thông tin học kỳ.');
+    expect(app.field('name').value).toBe('HK1');
   });
 });

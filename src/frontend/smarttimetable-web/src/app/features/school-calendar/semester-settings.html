@@ -1,6 +1,12 @@
 <section class="panel">
   <h2>Thông tin học kỳ</h2>
   <form [formGroup]="form" (ngSubmit)="save()">
+    @if (overtaken()) {
+      <p class="alert" role="alert">
+        Người khác vừa thay đổi thông tin học kỳ. Nếu bạn lưu, thay đổi của họ sẽ bị ghi đè. Tải lại
+        trang để xem bản mới.
+      </p>
+    }
     @if (submission.message()) {
       <p class="alert" role="alert">{{ submission.message() }}</p>
     } @else if (saved()) {
@@ -48,6 +54,6 @@
         Chỉ của mình và các lớp mình dạy hoặc chủ nhiệm
       </label>
     </fieldset>
-    <button type="submit" class="primary" [disabled]="submission.busy()">Lưu thông tin</button>
+    <button type="submit" class="primary" [disabled]="locked()">Lưu thông tin</button>
   </form>
 </section>

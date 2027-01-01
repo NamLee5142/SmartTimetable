@@ -102,12 +102,18 @@
       </table>
     </div>
   }
+  @if (overtaken()) {
+    <p class="alert" role="alert">
+      Người khác vừa thay đổi khung tiết học. Nếu bạn lưu, thay đổi của họ sẽ bị ghi đè. Tải lại
+      trang để xem bản mới.
+    </p>
+  }
   @if (submission.message()) {
     <p class="alert" role="alert">{{ submission.message() }}</p>
   } @else if (saved()) {
     <p class="notice" role="status">Đã lưu khung tiết học.</p>
   }
-  <button type="button" class="primary" [disabled]="submission.busy()" (click)="save()">
+  <button type="button" class="primary" [disabled]="locked()" (click)="save()">
     Lưu khung tiết học
   </button>
 </section>
