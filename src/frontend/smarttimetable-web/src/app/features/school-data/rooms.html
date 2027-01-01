@@ -1,0 +1,132 @@
+<div class="page-head">
+  <h1>Phòng</h1>
+  <button type="button" class="primary" [disabled]="!rooms()" (click)="editRoom(null)">
+    Thêm phòng
+  </button>
+</div>
+@if (loading.message()) {
+  <p class="alert" role="alert">{{ loading.message() }}</p>
+}
+@if (roomEditor.saved() || typeEditor.saved(); as saved) {
+  <p class="notice" role="status">{{ saved }}</p>
+}
+@if (rooms(); as list) {
+  @if (list.length > 0) {
+    <div class="scroll">
+      <table class="records">
+        <thead>
+          <tr>
+            <th scope="col">Mã</th>
+            <th scope="col">Tên phòng</th>
+            <th scope="col">Loại</th>
+            <th scope="col"><span class="hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (room of list; track room.id) {
+            <tr [class.inactive]="!room.isActive">
+              <td>{{ room.code }}</td>
+              <td>
+                {{ room.name }}
+                @if (!room.isActive) {
+                  <small>Đã ngưng dùng</small>
+                }
+              </td>
+              <td>{{ typeOf(room) }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="link"
+                  [attr.aria-label]="'Sửa phòng ' + room.code"
+                  (click)="editRoom(room)"
+                >
+                  Sửa
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p>Chưa có phòng nào.</p>
+  }
+  <section class="panel">
+    <div class="page-head">
+      <h2>Loại phòng chức năng</h2>
+      <button type="button" class="secondary" (click)="editType(null)">Thêm loại phòng</button>
+    </div>
+    <p class="muted">Dùng cho môn cần phòng riêng, ví dụ phòng máy tính hoặc phòng thí nghiệm.</p>
+    <ul>
+      @for (type of roomTypes(); track type.id) {
+        <li>
+          {{ type.name }}
+          <button
+            type="button"
+            class="link"
+            [attr.aria-label]="'Đổi tên loại phòng ' + type.name"
+            (click)="editType(type)"
+          >
+            Đổi tên
+          </button>
+        </li>
+      } @empty {
+        <li>Chưa có loại phòng.</li>
+      }
+    </ul>
+  </section>
+}
+@if (roomEditor.isOpen()) {
+  <app-edit-dialog
+    [title]="roomEditor.record() ? 'Sửa phòng' : 'Thêm phòng'"
+    [submission]="roomEditor.submission"
+    [formGroup]="roomForm"
+    (ngSubmit)="saveRoom()"
+    (closed)="roomEditor.close()"
+  >
+    <app-text-field
+      name="code"
+      label="Mã phòng"
+      hint="Ngắn gọn, không có khoảng trắng. Ví dụ: P101"
+      [control]="roomForm.controls.code"
+      [error]="roomEditor.submission.fields()['code']"
+    />
+    <app-text-field
+      name="name"
+      label="Tên phòng"
+      [control]="roomForm.controls.name"
+      [error]="roomEditor.submission.fields()['name']"
+    />
+    <app-select-field
+      name="roomTypeId"
+      label="Loại phòng"
+      empty="Phòng học thường"
+      [options]="typeOptions()"
+      [control]="roomForm.controls.roomTypeId"
+      [error]="roomEditor.submission.fields()['roomTypeId']"
+    />
+    @if (roomEditor.record()) {
+      <label class="choice">
+        <input type="checkbox" formControlName="isActive" />
+        Đang dùng
+      </label>
+    }
+  </app-edit-dialog>
+}
+@if (typeEditor.isOpen()) {
+  <app-edit-dialog
+    [title]="typeEditor.record() ? 'Đổi tên loại phòng' : 'Thêm loại phòng'"
+    [submission]="typeEditor.submission"
+    [formGroup]="typeForm"
+    (ngSubmit)="saveType()"
+    (closed)="typeEditor.close()"
+  >
+    <app-text-field
+      name="typeName"
+      label="Tên loại phòng"
+      hint="Ví dụ: Phòng máy tính"
+      [control]="typeForm.controls.name"
+      [error]="typeEditor.submission.fields()['name']"
+    />
+  </app-edit-dialog>
+}

@@ -60,6 +60,41 @@ export const routes: Routes = [
         loadComponent: async () =>
           (await import('./features/school-calendar/semester-page')).SemesterPage,
       },
+      {
+        path: 'semesters/:id/classes',
+        title: 'Cài đặt lớp | SmartTimetable',
+        canActivate: [requirePermission('academic.read')],
+        loadComponent: async () =>
+          (await import('./features/school-data/class-settings')).ClassSettingsPage,
+      },
+      {
+        path: 'school-data',
+        canActivate: [requirePermission('academic.read')],
+        loadComponent: async () => (await import('./features/school-data/school-data')).SchoolData,
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'subjects' },
+          {
+            path: 'subjects',
+            title: 'Môn học | SmartTimetable',
+            loadComponent: async () => (await import('./features/school-data/subjects')).Subjects,
+          },
+          {
+            path: 'rooms',
+            title: 'Phòng | SmartTimetable',
+            loadComponent: async () => (await import('./features/school-data/rooms')).Rooms,
+          },
+          {
+            path: 'teachers',
+            title: 'Giáo viên | SmartTimetable',
+            loadComponent: async () => (await import('./features/school-data/teachers')).Teachers,
+          },
+          {
+            path: 'classes',
+            title: 'Lớp | SmartTimetable',
+            loadComponent: async () => (await import('./features/school-data/classes')).Classes,
+          },
+        ],
+      },
       { path: '**', title: 'Không tìm thấy trang | SmartTimetable', component: NotFound },
     ],
   },
