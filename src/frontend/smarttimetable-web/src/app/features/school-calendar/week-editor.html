@@ -1,0 +1,119 @@
+<section class="panel">
+  <h2>Khung tiết học trong tuần</h2>
+  <p class="muted">
+    Chọn những buổi trường có dạy, rồi nhập giờ của từng tiết. Mỗi buổi có tối đa {{ maxPeriods }}
+    tiết.
+  </p>
+  @for (table of tables(); track table.title) {
+    <div class="scroll">
+      <table>
+        <caption>
+          {{
+            table.title
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Ngày</th>
+            @for (number of periodNumbers; track number) {
+              <th scope="col">Tiết {{ number }}</th>
+            }
+            <th scope="col">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of table.rows; track row.dayOfWeek) {
+            @let place = dayNames[row.dayOfWeek - 1] + ', ' + table.title.toLowerCase();
+            <tr>
+              <th scope="row">
+                <label class="choice">
+                  <input
+                    type="checkbox"
+                    [checked]="row.periods.length > 0"
+                    [attr.aria-label]="place"
+                    (change)="toggle(row, $any($event.target).checked)"
+                  />
+                  {{ dayNames[row.dayOfWeek - 1] }}
+                </label>
+              </th>
+              @for (number of periodNumbers; track number) {
+                <td>
+                  @if (row.periods[number - 1]; as period) {
+                    <input
+                      type="time"
+                      [value]="period.start"
+                      [attr.aria-label]="'Tiết ' + number + ' bắt đầu, ' + place"
+                      [attr.aria-invalid]="isWrong(row, number - 1) ? true : null"
+                      (change)="setTime(row, number - 1, 'start', $event)"
+                    />
+                    <input
+                      type="time"
+                      [value]="period.end"
+                      [attr.aria-label]="'Tiết ' + number + ' kết thúc, ' + place"
+                      [attr.aria-invalid]="isWrong(row, number - 1) ? true : null"
+                      (change)="setTime(row, number - 1, 'end', $event)"
+                    />
+                  }
+                </td>
+              }
+              <td class="tools">
+                @if (row.periods.length > 0) {
+                  <button
+                    type="button"
+                    class="secondary"
+                    [disabled]="row.periods.length === maxPeriods"
+                    [attr.aria-label]="'Thêm tiết, ' + place"
+                    (click)="addPeriod(row)"
+                  >
+                    Thêm tiết
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary"
+                    [disabled]="row.periods.length === 1"
+                    [attr.aria-label]="'Bớt tiết, ' + place"
+                    (click)="removePeriod(row)"
+                  >
+                    Bớt tiết
+                  </button>
+                  <button
+                    type="button"
+                    class="link"
+                    title="Dùng giờ của ngày này cho mọi ngày đang chọn trong buổi"
+                    [attr.aria-label]="'Chép giờ sang các ngày khác, ' + place"
+                    (click)="copyToOtherDays(row)"
+                  >
+                    Chép sang ngày khác
+                  </button>
+                }
+              </td>
+            </tr>
+            @for (error of errorsOf(row); track $index) {
+              <tr>
+                <td [attr.colspan]="maxPeriods + 2" class="field-error">
+                  {{ dayNames[row.dayOfWeek - 1]
+                  }}{{ error.period === undefined ? '' : ', tiết ' + (error.period + 1) }}:
+                  {{ error.message }}
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @if (overtaken()) {
+    <p class="alert" role="alert">
+      Người khác vừa thay đổi khung tiết học. Nếu bạn lưu, thay đổi của họ sẽ bị ghi đè. Tải lại
+      trang để xem bản mới.
+    </p>
+  }
+  @if (submission.message()) {
+    <p class="alert" role="alert">{{ submission.message() }}</p>
+  } @else if (saved()) {
+    <p class="notice" role="status">Đã lưu khung tiết học.</p>
+  }
+  <button type="button" class="primary" [disabled]="locked()" (click)="save()">
+    Lưu khung tiết học
+  </button>
+</section>

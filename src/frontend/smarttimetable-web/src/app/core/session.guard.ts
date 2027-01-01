@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, RedirectCommand, Router } from '@angular/router';
+import { CanActivateFn, CanDeactivateFn, RedirectCommand, Router } from '@angular/router';
 import { Session, Stage } from './session';
 
 const startPages: Record<Stage, string> = {
@@ -22,3 +22,19 @@ export function allowDuring(...stages: Stage[]): CanActivateFn {
     return stages.includes(session.stage()) || router.parseUrl(startPages[session.stage()]);
   };
 }
+
+/** Keeps people out of pages they cannot use. The API refuses them in any case. */
+export function requirePermission(permission: string): CanActivateFn {
+  return () => inject(Session).can(permission) || inject(Router).parseUrl('/');
+}
+
+/** A page that may hold unsaved changes. */
+export interface EditingPage {
+  hasChanges(): boolean;
+}
+
+/** Asks before unsaved changes are lost, unless the session has ended anyway. */
+export const confirmLeaving: CanDeactivateFn<EditingPage> = (page) =>
+  inject(Session).stage() !== 'ready' ||
+  !page.hasChanges() ||
+  confirm('Bạn có thay đổi chưa lưu. Rời trang và bỏ các thay đổi này?');

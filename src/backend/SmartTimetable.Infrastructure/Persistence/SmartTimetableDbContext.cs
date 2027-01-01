@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using SmartTimetable.Domain.Academic;
 using SmartTimetable.Domain.Auditing;
 using SmartTimetable.Domain.Common;
 using SmartTimetable.Domain.Identity;
@@ -15,6 +16,28 @@ public sealed partial class SmartTimetableDbContext(DbContextOptions<SmartTimeta
     public DbSet<Role> Roles => Set<Role>();
 
     public DbSet<Permission> Permissions => Set<Permission>();
+
+    public DbSet<SchoolYear> SchoolYears => Set<SchoolYear>();
+
+    public DbSet<Semester> Semesters => Set<Semester>();
+
+    public DbSet<RoomType> RoomTypes => Set<RoomType>();
+
+    public DbSet<Room> Rooms => Set<Room>();
+
+    public DbSet<Subject> Subjects => Set<Subject>();
+
+    public DbSet<Teacher> Teachers => Set<Teacher>();
+
+    public DbSet<SchoolClass> Classes => Set<SchoolClass>();
+
+    public DbSet<ClassSemester> ClassSemesters => Set<ClassSemester>();
+
+    public DbSet<TeachingAssignment> TeachingAssignments => Set<TeachingAssignment>();
+
+    public DbSet<PinnedLesson> PinnedLessons => Set<PinnedLesson>();
+
+    public DbSet<SchoolRule> SchoolRules => Set<SchoolRule>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
@@ -34,8 +57,17 @@ public sealed partial class SmartTimetableDbContext(DbContextOptions<SmartTimeta
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        configurationBuilder.Properties<TimeOnly>().HaveConversion<TimeOfDayConverter>();
+        configurationBuilder.Properties<Session>().HaveConversion<EnumCodeConverter<Session>>();
+        configurationBuilder.Properties<TimetableVisibility>()
+            .HaveConversion<EnumCodeConverter<TimetableVisibility>>();
+        configurationBuilder.Properties<SubjectKind>().HaveConversion<EnumCodeConverter<SubjectKind>>();
+        configurationBuilder.Properties<RoomNeed>().HaveConversion<EnumCodeConverter<RoomNeed>>();
+        configurationBuilder.Properties<RuleType>().HaveConversion<EnumCodeConverter<RuleType>>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -23,7 +23,7 @@ public sealed record CreateUserRequest(
 
 public sealed record VersionRequest(int Version);
 
-public sealed record ChangeRolesRequest(IReadOnlyList<string>? Roles, int Version);
+public sealed record ChangeUserRequest(string? DisplayName, IReadOnlyList<string>? Roles, int Version);
 
 public sealed record ResetPasswordRequest(string? Password, int Version);
 
@@ -35,17 +35,17 @@ public static class UserEndpoints
         users.MapGet("", ListAsync).RequirePermission(PermissionCodes.UsersRead);
         users.MapGet("/{id:long}", FindAsync).RequirePermission(PermissionCodes.UsersRead);
         users.MapPost("", CreateAsync).RequirePermission(PermissionCodes.UsersManage);
+        users.MapPut("/{id:long}", ChangeAsync).RequirePermission(PermissionCodes.UsersManage);
         users.MapPost("/{id:long}/activate", ActivateAsync).RequirePermission(PermissionCodes.UsersManage);
         users.MapPost("/{id:long}/deactivate", DeactivateAsync).RequirePermission(PermissionCodes.UsersManage);
         users.MapPost("/{id:long}/reset-password", ResetPasswordAsync)
             .RequirePermission(PermissionCodes.UsersManage);
-        users.MapPut("/{id:long}/roles", ChangeRolesAsync).RequirePermission(PermissionCodes.UsersManage);
     }
 
     private static async Task<Page<UserDetails>> ListAsync(
-        [AsParameters] PageRequest page, UserService users, CancellationToken cancellationToken)
+        string? search, [AsParameters] PageRequest page, UserService users, CancellationToken cancellationToken)
     {
-        var (items, total) = await users.ListAsync(page.Skip, page.Take, cancellationToken);
+        var (items, total) = await users.ListAsync(search, page.Skip, page.Take, cancellationToken);
         return new Page<UserDetails>([.. items.Select(Describe)], total);
     }
 
@@ -87,15 +87,22 @@ public static class UserEndpoints
         long id, VersionRequest request, HttpContext http, UserService users, CancellationToken cancellationToken) =>
         Answer(await users.SetActiveAsync(http.SessionUser().Id, id, request.Version, false, cancellationToken));
 
-    private static async Task<IResult> ChangeRolesAsync(
+    private static async Task<IResult> ChangeAsync(
         long id,
-        ChangeRolesRequest request,
+        ChangeUserRequest request,
         HttpContext http,
         UserService users,
         CancellationToken cancellationToken) =>
-        ApiErrors.Validate(("roles", AccountRules.CheckRoles(request.Roles)))
-            ?? Answer(await users.ChangeRolesAsync(
-                http.SessionUser().Id, id, request.Version, request.Roles!, cancellationToken));
+        ApiErrors.Validate(
+            ("displayName", AccountRules.CheckDisplayName(request.DisplayName)),
+            ("roles", AccountRules.CheckRoles(request.Roles)))
+            ?? Answer(await users.ChangeDetailsAsync(
+                http.SessionUser().Id,
+                id,
+                request.Version,
+                request.DisplayName!,
+                request.Roles!,
+                cancellationToken));
 
     private static async Task<IResult> ResetPasswordAsync(
         long id,

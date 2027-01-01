@@ -1,0 +1,115 @@
+<div class="page-head">
+  <h1>Môn học</h1>
+  <button type="button" class="primary" [disabled]="!subjects()" (click)="edit(null)">
+    Thêm môn học
+  </button>
+</div>
+@if (loading.message()) {
+  <p class="alert" role="alert">{{ loading.message() }}</p>
+}
+@if (editor.saved()) {
+  <p class="notice" role="status">{{ editor.saved() }}</p>
+}
+@if (subjects(); as list) {
+  @if (list.length > 0) {
+    <div class="scroll">
+      <table class="records">
+        <thead>
+          <tr>
+            <th scope="col">Mã</th>
+            <th scope="col">Tên môn</th>
+            <th scope="col">Loại</th>
+            <th scope="col">Phòng cần dùng</th>
+            <th scope="col"><span class="hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (subject of list; track subject.id) {
+            <tr [class.inactive]="!subject.isActive">
+              <td>{{ subject.code }}</td>
+              <td>
+                {{ subject.name }}
+                @if (!subject.isActive) {
+                  <small>Đã ngưng dùng</small>
+                }
+              </td>
+              <td>{{ subject.kind === 'ACADEMIC' ? 'Môn văn hóa' : 'Hoạt động' }}</td>
+              <td>{{ roomOf(subject) }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="link"
+                  [attr.aria-label]="'Sửa môn ' + subject.name"
+                  (click)="edit(subject)"
+                >
+                  Sửa
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p>Chưa có môn học nào.</p>
+  }
+}
+@if (editor.isOpen()) {
+  <app-edit-dialog
+    [title]="editor.record() ? 'Sửa môn học' : 'Thêm môn học'"
+    [submission]="editor.submission"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    (closed)="editor.close()"
+  >
+    <app-text-field
+      name="code"
+      label="Mã môn"
+      hint="Ngắn gọn, không có khoảng trắng. Ví dụ: TOAN"
+      [control]="form.controls.code"
+      [error]="editor.submission.fields()['code']"
+    />
+    <app-text-field
+      name="name"
+      label="Tên môn"
+      [control]="form.controls.name"
+      [error]="editor.submission.fields()['name']"
+    />
+    <app-select-field
+      name="kind"
+      label="Loại"
+      [hint]="
+        editor.record()
+          ? 'Không đổi được sau khi đã tạo.'
+          : 'Hoạt động thường do giáo viên chủ nhiệm phụ trách, không tính là môn giáo viên dạy.'
+      "
+      [options]="kinds"
+      [control]="form.controls.kind"
+      [error]="editor.submission.fields()['kind']"
+    />
+    <app-select-field
+      name="roomNeed"
+      label="Phòng cần dùng"
+      [options]="roomNeeds"
+      [control]="form.controls.roomNeed"
+      [error]="editor.submission.fields()['roomNeed']"
+    />
+    @if (roomNeed() === 'SPECIAL') {
+      <app-select-field
+        name="roomTypeId"
+        label="Loại phòng chức năng"
+        empty="Chọn loại phòng"
+        [hint]="roomTypeOptions().length === 0 ? 'Chưa có loại phòng. Hãy thêm ở mục Phòng.' : ''"
+        [options]="roomTypeOptions()"
+        [control]="form.controls.roomTypeId"
+        [error]="editor.submission.fields()['roomTypeId']"
+      />
+    }
+    @if (editor.record()) {
+      <label class="choice">
+        <input type="checkbox" formControlName="isActive" />
+        Đang dùng
+      </label>
+    }
+  </app-edit-dialog>
+}

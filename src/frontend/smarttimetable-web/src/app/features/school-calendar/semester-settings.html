@@ -1,0 +1,59 @@
+<section class="panel">
+  <h2>Thông tin học kỳ</h2>
+  <form [formGroup]="form" (ngSubmit)="save()">
+    @if (overtaken()) {
+      <p class="alert" role="alert">
+        Người khác vừa thay đổi thông tin học kỳ. Nếu bạn lưu, thay đổi của họ sẽ bị ghi đè. Tải lại
+        trang để xem bản mới.
+      </p>
+    }
+    @if (submission.message()) {
+      <p class="alert" role="alert">{{ submission.message() }}</p>
+    } @else if (saved()) {
+      <p class="notice" role="status">Đã lưu thông tin học kỳ.</p>
+    }
+    <app-text-field
+      name="name"
+      label="Tên học kỳ"
+      [control]="form.controls.name"
+      [error]="submission.fields()['name']"
+    />
+    <app-text-field
+      name="startDate"
+      label="Ngày bắt đầu"
+      type="date"
+      [control]="form.controls.startDate"
+      [error]="submission.fields()['startDate']"
+    />
+    <app-text-field
+      name="endDate"
+      label="Ngày kết thúc (dự kiến)"
+      type="date"
+      [control]="form.controls.endDate"
+      [error]="submission.fields()['endDate']"
+    />
+    <fieldset>
+      <legend>Các lớp có phòng học cố định không?</legend>
+      <label class="choice">
+        <input type="radio" formControlName="fixedRoom" value="yes" />
+        Có, mỗi lớp học tại một phòng
+      </label>
+      <label class="choice">
+        <input type="radio" formControlName="fixedRoom" value="no" />
+        Không, phần mềm xếp phòng cho từng tiết
+      </label>
+    </fieldset>
+    <fieldset>
+      <legend>Giáo viên xem được thời khóa biểu nào?</legend>
+      <label class="choice">
+        <input type="radio" formControlName="timetableVisibility" value="SCHOOL" />
+        Của toàn trường
+      </label>
+      <label class="choice">
+        <input type="radio" formControlName="timetableVisibility" value="RELATED" />
+        Chỉ của mình và các lớp mình dạy hoặc chủ nhiệm
+      </label>
+    </fieldset>
+    <button type="submit" class="primary" [disabled]="locked()">Lưu thông tin</button>
+  </form>
+</section>

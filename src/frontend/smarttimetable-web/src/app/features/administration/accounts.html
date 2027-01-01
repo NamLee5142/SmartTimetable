@@ -1,0 +1,180 @@
+<div class="page-head">
+  <h1>Tài khoản</h1>
+  <button type="button" class="primary" [disabled]="!accounts()" (click)="add()">
+    Thêm tài khoản
+  </button>
+</div>
+@if (loading.message()) {
+  <p class="alert" role="alert">{{ loading.message() }}</p>
+}
+@if (saved()) {
+  <p class="notice" role="status">{{ saved() }}</p>
+}
+<form
+  class="filters"
+  role="search"
+  [formGroup]="searchForm"
+  (ngSubmit)="show(searchForm.getRawValue().search, 1)"
+>
+  <div>
+    <app-text-field
+      name="search"
+      label="Tìm theo tên đăng nhập hoặc họ tên"
+      [control]="searchForm.controls.search"
+    />
+  </div>
+  <button type="submit" class="secondary" [disabled]="loading.busy()">Tìm</button>
+</form>
+@if (accounts(); as found) {
+  @if (found.items.length > 0) {
+    <div class="scroll">
+      <table class="records">
+        <thead>
+          <tr>
+            <th scope="col">Tên đăng nhập</th>
+            <th scope="col">Họ và tên</th>
+            <th scope="col">Vai trò</th>
+            <th scope="col">Trạng thái</th>
+            <th scope="col"><span class="hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (account of found.items; track account.id) {
+            <tr [class.inactive]="!account.isActive">
+              <td>
+                {{ account.username }}
+                @if (isOwn(account)) {
+                  <small>Tài khoản của bạn</small>
+                }
+              </td>
+              <td>{{ account.displayName }}</td>
+              <td>{{ describeRoles(account.roles) }}</td>
+              <td>{{ stateOf(account) }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="link"
+                  [attr.aria-label]="'Sửa tài khoản ' + account.username"
+                  (click)="edit(account)"
+                >
+                  Sửa
+                </button>
+                @if (!isOwn(account)) {
+                  <button
+                    type="button"
+                    class="link"
+                    [attr.aria-label]="'Đặt lại mật khẩu của ' + account.username"
+                    (click)="editPassword(account)"
+                  >
+                    Đặt lại mật khẩu
+                  </button>
+                  <button
+                    type="button"
+                    class="link"
+                    [attr.aria-label]="
+                      (account.isActive ? 'Khóa tài khoản ' : 'Mở lại tài khoản ') +
+                      account.username
+                    "
+                    (click)="setActive(account, !account.isActive)"
+                  >
+                    {{ account.isActive ? 'Khóa' : 'Mở lại' }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p>Không có tài khoản nào phù hợp.</p>
+  }
+  <app-pager
+    unit="tài khoản"
+    [page]="page()"
+    [total]="found.total"
+    [busy]="loading.busy()"
+    (pageChange)="show(search(), $event)"
+  />
+}
+@if (editor.isOpen()) {
+  <app-edit-dialog
+    [title]="editor.record() ? 'Sửa tài khoản ' + editor.record()!.username : 'Thêm tài khoản'"
+    [submission]="editor.submission"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    (closed)="editor.close()"
+  >
+    @if (!editor.record()) {
+      <app-text-field
+        name="username"
+        label="Tên đăng nhập"
+        hint="Từ 3 ký tự, không có khoảng trắng. Không đổi được sau khi tạo."
+        [control]="form.controls.username"
+        [error]="editor.submission.fields()['username']"
+      />
+    }
+    <app-text-field
+      name="displayName"
+      label="Họ và tên"
+      [control]="form.controls.displayName"
+      [error]="editor.submission.fields()['displayName']"
+    />
+    @if (!editor.record()) {
+      <app-text-field
+        name="password"
+        label="Mật khẩu tạm"
+        hint="Từ 8 ký tự. Người dùng phải đổi mật khẩu này khi đăng nhập lần đầu."
+        [control]="form.controls.password"
+        [error]="editor.submission.fields()['password']"
+      />
+    }
+    <fieldset
+      formGroupName="roles"
+      [attr.aria-describedby]="editor.submission.fields()['roles'] ? 'roles-error' : 'roles-hint'"
+    >
+      <legend>Vai trò</legend>
+      @for (role of roles; track role[0]) {
+        <label class="choice">
+          <input
+            type="checkbox"
+            [id]="role[0]"
+            [formControlName]="role[0]"
+            [attr.aria-invalid]="editor.submission.fields()['roles'] ? true : null"
+          />
+          {{ role[1] }}
+        </label>
+      }
+      @if (editor.submission.fields()['roles']; as error) {
+        <p class="field-error" id="roles-error">{{ error }}</p>
+      } @else {
+        <p class="field-hint" id="roles-hint">
+          @if (isOwn(editor.record())) {
+            Bạn không thể đổi vai trò của chính mình.
+          } @else if (editor.record()) {
+            Nếu đổi vai trò, người này phải đăng nhập lại.
+          } @else {
+            Một người có thể có nhiều vai trò.
+          }
+        </p>
+      }
+    </fieldset>
+  </app-edit-dialog>
+}
+@if (passwordEditor.isOpen()) {
+  <app-edit-dialog
+    [title]="'Đặt lại mật khẩu của ' + passwordEditor.record()!.username"
+    [submission]="passwordEditor.submission"
+    [formGroup]="passwordForm"
+    (ngSubmit)="savePassword()"
+    (closed)="passwordEditor.close()"
+  >
+    <app-text-field
+      name="newPassword"
+      label="Mật khẩu tạm"
+      hint="Từ 8 ký tự. Người này bị đăng xuất và phải đổi mật khẩu khi đăng nhập lại."
+      [control]="passwordForm.controls.password"
+      [error]="passwordEditor.submission.fields()['password']"
+    />
+  </app-edit-dialog>
+}

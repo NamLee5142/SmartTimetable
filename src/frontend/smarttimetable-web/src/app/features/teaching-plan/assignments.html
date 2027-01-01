@@ -1,0 +1,197 @@
+@if (loading.message()) {
+  <p class="alert" role="alert">{{ loading.message() }}</p>
+}
+@if (semester(); as current) {
+  <app-semester-header [semester]="current" title="Phân công giảng dạy" />
+  @if (editor.saved()) {
+    <p class="notice" role="status">{{ editor.saved() }}</p>
+  }
+  @if (classes().length === 0) {
+    <p>
+      Năm học này chưa có lớp nào. Hãy
+      <a routerLink="/school-data/classes" [queryParams]="{ year: current.schoolYearId }"
+        >thêm lớp</a
+      >
+      trước.
+    </p>
+  } @else {
+    @if (differing() > 0 && shown() !== 'differs') {
+      <p class="notice">
+        Có {{ differing() }} hoạt động (Chào cờ, Sinh hoạt lớp...) không do giáo viên chủ nhiệm phụ
+        trách.
+        <button type="button" class="link" (click)="showDiffering()">Xem để kiểm tra</button>
+      </p>
+    }
+    <div class="filters">
+      <div>
+        <label for="classFilter">Lớp</label>
+        <select id="classFilter" (change)="classId.set($any($event.target).value)">
+          <option value="" [selected]="!classId()">Tất cả các lớp</option>
+          @for (item of classes(); track item.classId) {
+            <option [value]="item.classId" [selected]="classId() === '' + item.classId">
+              {{ item.name }}
+            </option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="shown">Hiển thị</label>
+        <select id="shown" (change)="shown.set($any($event.target).value)">
+          <option value="active" [selected]="shown() === 'active'">Đang dùng</option>
+          <option value="differs" [selected]="shown() === 'differs'">
+            Hoạt động không do chủ nhiệm phụ trách
+          </option>
+          <option value="all" [selected]="shown() === 'all'">Kể cả đã ngưng</option>
+        </select>
+      </div>
+      <div>
+        <label for="search">Tìm môn hoặc giáo viên</label>
+        <input
+          id="search"
+          type="search"
+          autocomplete="off"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </div>
+      <button type="button" class="primary" (click)="edit(null)">Thêm phân công</button>
+    </div>
+    @if (load(); as week) {
+      <p [class.field-error]="week.lessons > week.periods">
+        {{ week.name }}: {{ week.lessons }} tiết mỗi tuần, các buổi được học có
+        {{ week.periods }} tiết.
+        @if (week.lessons > week.periods) {
+          Số tiết phân công đang nhiều hơn số tiết có thể xếp.
+        }
+      </p>
+    }
+    <div class="scroll">
+      <table class="records">
+        <thead>
+          <tr>
+            <th scope="col">Lớp</th>
+            <th scope="col">Môn</th>
+            <th scope="col">Giáo viên</th>
+            <th scope="col">Tiết mỗi tuần</th>
+            <th scope="col">Cặp tiết đôi</th>
+            <th scope="col">Tối đa mỗi ngày</th>
+            <th scope="col"><span class="hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of found(); track item.id) {
+            @let subject = subjectOf(item.subjectId)?.name;
+            <tr [class.inactive]="!item.isActive">
+              <td>{{ className(item.classId) }}</td>
+              <td>
+                {{ subject }}
+                @if (!item.isActive) {
+                  <small>Đã ngưng</small>
+                }
+              </td>
+              <td>
+                {{ teacherName(item.teacherId) }}
+                @if (item.differsFromHomeroomTeacher) {
+                  <small>Không phải giáo viên chủ nhiệm</small>
+                }
+              </td>
+              <td>{{ item.lessonsPerWeek }}</td>
+              <td>{{ item.doublePeriodCount ?? '–' }}</td>
+              <td>{{ item.maxLessonsPerDay ?? '–' }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="link"
+                  [attr.aria-label]="'Sửa phân công ' + subject + ', ' + className(item.classId)"
+                  (click)="edit(item)"
+                >
+                  Sửa
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7">Không có phân công nào.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @if (editor.isOpen()) {
+    @let errors = editor.submission.fields();
+    <app-edit-dialog
+      [title]="editor.record() ? 'Sửa phân công' : 'Thêm phân công'"
+      [submission]="editor.submission"
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      (closed)="editor.close()"
+    >
+      <app-select-field
+        name="classId"
+        label="Lớp"
+        empty="Chọn lớp"
+        [hint]="editor.record() ? '' : 'Chỉ hiện lớp đã cài đặt cho học kỳ này, ở mục Lớp.'"
+        [options]="classOptions()"
+        [control]="form.controls.classId"
+        [error]="errors['classId']"
+      />
+      <app-select-field
+        name="subjectId"
+        label="Môn"
+        empty="Chọn môn"
+        [hint]="
+          editor.record()
+            ? 'Muốn đổi môn, hãy ngưng phân công này rồi thêm phân công mới.'
+            : 'Chỉ hiện môn lớp chưa có phân công.'
+        "
+        [options]="subjectOptions()"
+        [control]="form.controls.subjectId"
+        [error]="errors['subjectId']"
+      />
+      <app-select-field
+        name="teacherId"
+        label="Giáo viên"
+        [empty]="noTeacher()"
+        [options]="teacherOptions()"
+        [control]="form.controls.teacherId"
+        [error]="errors['teacherId']"
+      />
+      <app-text-field
+        name="lessonsPerWeek"
+        label="Số tiết mỗi tuần"
+        type="number"
+        [control]="form.controls.lessonsPerWeek"
+        [error]="errors['lessonsPerWeek']"
+      />
+      <app-text-field
+        name="doublePeriodCount"
+        label="Số cặp tiết đôi mỗi tuần (không bắt buộc)"
+        type="number"
+        hint="Một cặp là hai tiết liền nhau trong cùng buổi."
+        [control]="form.controls.doublePeriodCount"
+        [error]="errors['doublePeriodCount']"
+      />
+      <app-text-field
+        name="maxLessonsPerDay"
+        label="Số tiết tối đa mỗi ngày (không bắt buộc)"
+        type="number"
+        [control]="form.controls.maxLessonsPerDay"
+        [error]="errors['maxLessonsPerDay']"
+      />
+      @if (editor.record(); as item) {
+        <div>
+          <label class="choice">
+            <input type="checkbox" formControlName="isActive" />
+            Đang dùng
+          </label>
+          <div role="status">
+            @if (item.isActive && !stays()) {
+              <p class="notice">Các tiết đã ghim của phân công này cũng sẽ được gỡ.</p>
+            }
+          </div>
+        </div>
+      }
+    </app-edit-dialog>
+  }
+}

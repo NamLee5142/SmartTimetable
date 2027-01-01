@@ -1,0 +1,151 @@
+@if (loading.message()) {
+  <p class="alert" role="alert">{{ loading.message() }}</p>
+}
+@if (semester(); as current) {
+  <app-semester-header [semester]="current" title="Cài đặt lớp" />
+  @if (editor.saved()) {
+    <p class="notice" role="status">{{ editor.saved() }}</p>
+  }
+  @if (current.sessions.length === 0) {
+    <p class="notice">
+      Học kỳ chưa có khung tiết học. Hãy
+      <a [routerLink]="['/semesters', current.id]">nhập khung tiết học</a> trước để chọn được buổi
+      học cho lớp.
+    </p>
+  }
+  @if (current.classesHaveFixedRoom === null) {
+    <p class="notice">
+      Học kỳ chưa chọn các lớp có phòng cố định hay không. Hãy
+      <a [routerLink]="['/semesters', current.id]">chọn trong thông tin học kỳ</a>.
+    </p>
+  }
+  @if (classes().length > 0) {
+    <div class="scroll">
+      <table class="records">
+        <thead>
+          <tr>
+            <th scope="col">Lớp</th>
+            <th scope="col">Giáo viên chủ nhiệm</th>
+            @if (current.classesHaveFixedRoom) {
+              <th scope="col">Phòng</th>
+            }
+            <th scope="col">Buổi được học</th>
+            <th scope="col"><span class="hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of classes(); track item.classId) {
+            <tr [class.inactive]="!item.isActive">
+              <td>
+                {{ item.name }}
+                @if (!item.isActive) {
+                  <small>Đã ngưng dùng</small>
+                }
+              </td>
+              <td>
+                @if (teacherOf(item); as name) {
+                  {{ name }}
+                } @else {
+                  <span class="muted">Chưa chọn</span>
+                }
+              </td>
+              @if (current.classesHaveFixedRoom) {
+                <td>
+                  @if (roomOf(item); as code) {
+                    {{ code }}
+                  } @else {
+                    <span class="muted">Chưa chọn</span>
+                  }
+                </td>
+              }
+              <td>
+                @if (sessionSummary(item, current); as summary) {
+                  {{ summary }}
+                } @else {
+                  <span class="muted">Chưa chọn</span>
+                }
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="link"
+                  [attr.aria-label]="'Cài đặt lớp ' + item.name"
+                  (click)="edit(item)"
+                >
+                  Cài đặt
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p>
+      Năm học này chưa có lớp nào. Hãy
+      <a routerLink="/school-data/classes" [queryParams]="{ year: current.schoolYearId }"
+        >thêm lớp</a
+      >
+      trước.
+    </p>
+  }
+  @if (editor.record(); as item) {
+    @if (editor.isOpen()) {
+      <app-edit-dialog
+        [title]="'Lớp ' + item.name + ', ' + current.name"
+        [submission]="editor.submission"
+        [formGroup]="form"
+        (ngSubmit)="save()"
+        (closed)="editor.close()"
+      >
+        <div>
+          <app-select-field
+            name="homeroomTeacherId"
+            label="Giáo viên chủ nhiệm"
+            empty="Chưa chọn"
+            hint="Chỉ hiện giáo viên chưa chủ nhiệm lớp khác trong học kỳ này."
+            [options]="teacherOptions()"
+            [control]="form.controls.homeroomTeacherId"
+            [error]="editor.submission.fields()['homeroomTeacherId']"
+          />
+          <div role="status">
+            @if (transferNotice()) {
+              <p class="notice">{{ transferNotice() }}</p>
+            }
+          </div>
+        </div>
+        @if (current.classesHaveFixedRoom) {
+          <app-select-field
+            name="homeRoomId"
+            label="Phòng học cố định"
+            empty="Chưa chọn"
+            hint="Hai lớp học khác buổi có thể dùng chung một phòng."
+            [options]="roomOptions()"
+            [control]="form.controls.homeRoomId"
+            [error]="editor.submission.fields()['homeRoomId']"
+          />
+        }
+        @for (group of sessionGroups(); track group.title) {
+          <fieldset>
+            <legend>{{ group.title }}</legend>
+            <div class="choices">
+              @for (session of group.sessions; track session.id) {
+                <label class="choice">
+                  <input
+                    type="checkbox"
+                    [checked]="chosenSessions()?.includes(session.id)"
+                    (change)="toggle(session.id, $any($event.target).checked)"
+                  />
+                  {{ dayNames[session.dayOfWeek - 1] }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+        @if (editor.submission.fields()['allowedSessionIds']; as error) {
+          <p class="field-error">{{ error }}</p>
+        }
+      </app-edit-dialog>
+    }
+  }
+}

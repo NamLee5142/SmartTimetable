@@ -21,3 +21,12 @@ public enum RoomNeed
     Special,
     None,
 }
+
+public enum TimetableVisibility
+{
+    /// <summary>Teachers see the timetable of the whole school.</summary>
+    School,
+
+    /// <summary>Teachers see their own timetable and those of their classes.</summary>
+    Related,
+}

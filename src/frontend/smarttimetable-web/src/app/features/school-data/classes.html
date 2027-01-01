@@ -1,0 +1,104 @@
+<div class="page-head">
+  <h1>Lớp</h1>
+  <button type="button" class="primary" [disabled]="!classes()" (click)="edit(null)">
+    Thêm lớp
+  </button>
+</div>
+@if (loading.message()) {
+  <p class="alert" role="alert">{{ loading.message() }}</p>
+}
+@if (editor.saved()) {
+  <p class="notice" role="status">{{ editor.saved() }}</p>
+}
+@if (current(); as selected) {
+  <div class="filter">
+    <label for="year">Năm học</label>
+    <select id="year" (change)="choose($any($event.target).value)">
+      @for (item of years(); track item.id) {
+        <option [value]="item.id" [selected]="item.id === selected.id">{{ item.name }}</option>
+      }
+    </select>
+  </div>
+  <p>
+    Giáo viên chủ nhiệm, phòng và buổi học được cài đặt theo từng học kỳ:
+    @for (semester of selected.semesters; track semester.id) {
+      <a [routerLink]="['/semesters', semester.id, 'classes']">{{ semester.name }}</a>{{
+        $last ? '.' : ', '
+      }}
+    } @empty {
+      <a [routerLink]="['/school-years', selected.id]">thêm học kỳ</a> trước.
+    }
+  </p>
+  @if (classes(); as list) {
+    @if (list.length > 0) {
+      <div class="scroll">
+        <table class="records">
+          <thead>
+            <tr>
+              <th scope="col">Tên lớp</th>
+              <th scope="col">Khối</th>
+              <th scope="col"><span class="hidden">Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of list; track item.id) {
+              <tr [class.inactive]="!item.isActive">
+                <td>
+                  {{ item.name }}
+                  @if (!item.isActive) {
+                    <small>Đã ngưng dùng</small>
+                  }
+                </td>
+                <td>{{ item.grade }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="link"
+                    [attr.aria-label]="'Sửa lớp ' + item.name"
+                    (click)="edit(item)"
+                  >
+                    Sửa
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p>Năm học này chưa có lớp nào.</p>
+    }
+  }
+  @if (editor.isOpen()) {
+    <app-edit-dialog
+      [title]="(editor.record() ? 'Sửa lớp, năm học ' : 'Thêm lớp, năm học ') + selected.name"
+      [submission]="editor.submission"
+      [formGroup]="form"
+      (ngSubmit)="save(selected.id)"
+      (closed)="editor.close()"
+    >
+      <app-text-field
+        name="className"
+        label="Tên lớp"
+        hint="Tối đa 20 ký tự. Ví dụ: 10A1"
+        [control]="form.controls.name"
+        [error]="editor.submission.fields()['name']"
+      />
+      <app-select-field
+        name="grade"
+        label="Khối"
+        [options]="grades"
+        [control]="form.controls.grade"
+        [error]="editor.submission.fields()['grade']"
+      />
+      @if (editor.record()) {
+        <label class="choice">
+          <input type="checkbox" formControlName="isActive" />
+          Đang dùng
+        </label>
+      }
+    </app-edit-dialog>
+  }
+} @else if (years()) {
+  <p>Chưa có năm học nào. Hãy <a routerLink="/school-years/new">thêm năm học</a> trước.</p>
+}

@@ -1,0 +1,191 @@
+@if (loading.message()) {
+  <p class="alert" role="alert">{{ loading.message() }}</p>
+}
+@if (semester(); as current) {
+  <app-semester-header [semester]="current" title="Quy tắc xếp lịch" />
+  @if (editor.saved()) {
+    <p class="notice" role="status">{{ editor.saved() }}</p>
+  }
+  <h2>Quy tắc của trường</h2>
+  <p class="muted">Trường tự bật, tắt và cài đặt các quy tắc này cho từng học kỳ.</p>
+  <div class="scroll">
+    <table class="records">
+      <thead>
+        <tr>
+          <th scope="col">Mã</th>
+          <th scope="col">Quy tắc</th>
+          <th scope="col">Áp dụng</th>
+          <th scope="col"><span class="hidden">Thao tác</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (rule of rules(); track rule.code) {
+          <tr [class.inactive]="!rule.isActive">
+            <td>{{ rule.code }}</td>
+            <td>
+              {{ texts[rule.code].name }}
+              @for (line of summary(rule); track $index) {
+                <small>{{ line }}</small>
+              } @empty {
+                <small class="muted">{{ texts[rule.code].detail }}</small>
+              }
+            </td>
+            <td>{{ state(rule) }}</td>
+            <td>
+              <button
+                type="button"
+                class="link"
+                [attr.aria-label]="'Cài đặt quy tắc ' + rule.code"
+                (click)="edit(rule)"
+              >
+                Cài đặt
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <h2>Quy tắc luôn áp dụng</h2>
+  <p class="muted">Các quy tắc này có sẵn trong phần mềm, chỉ để xem. Không tắt hay sửa được.</p>
+  <div class="scroll">
+    <table class="records">
+      <thead>
+        <tr>
+          <th scope="col">Mã</th>
+          <th scope="col">Quy tắc</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (rule of fixedRules; track rule.code) {
+          <tr>
+            <td>{{ rule.code }}</td>
+            <td>
+              {{ rule.name }}
+              @if (rule.detail) {
+                <small class="muted">{{ rule.detail }}</small>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (editor.record(); as rule) {
+    @if (editor.isOpen()) {
+      <app-edit-dialog
+        [title]="rule.code + '. ' + texts[rule.code].name"
+        [submission]="editor.submission"
+        [formGroup]="form"
+        (ngSubmit)="save()"
+        (closed)="editor.close()"
+      >
+        <p class="muted">{{ texts[rule.code].detail }}</p>
+        <label class="choice">
+          <input type="checkbox" formControlName="isActive" />
+          Áp dụng quy tắc này
+        </label>
+        @if (rule.allowedTypes.length > 1) {
+          <app-select-field
+            name="type"
+            label="Mức độ"
+            [options]="types"
+            [control]="form.controls.type"
+            [error]="editor.submission.fields()['type']"
+          />
+        }
+        @if (type() === 'SOFT') {
+          <app-text-field
+            name="weight"
+            label="Mức ưu tiên"
+            type="number"
+            hint="Từ 1 đến 100. Khi không đạt được hết, quy tắc có mức cao hơn được ưu tiên."
+            [control]="form.controls.weight"
+            [error]="editor.submission.fields()['weight']"
+          />
+        }
+        @if (lostSlots()) {
+          <p class="notice">
+            Một số tiết của quy tắc không còn trong khung tiết học. Chúng sẽ được bỏ khi bạn lưu.
+          </p>
+        }
+        @switch (rule.parameterKind) {
+          @case ('SLOTS') {
+            <fieldset>
+              <legend>Các tiết</legend>
+              <app-slot-grid
+                [sessions]="current.sessions"
+                [selected]="slots()"
+                (selectedChange)="chooseSlots($event)"
+              />
+            </fieldset>
+          }
+          @case ('SUBJECT_SLOTS') {
+            <div>
+              <label for="gridSubject">Môn</label>
+              <select
+                id="gridSubject"
+                aria-describedby="gridSubject-hint"
+                (change)="gridSubject.set(+$any($event.target).value)"
+              >
+                @for (subject of ruleSubjects(); track subject.id) {
+                  <option [value]="subject.id" [selected]="subject.id === gridSubject()">
+                    {{ subject.name }}{{ subject.chosen ? ' (' + subject.chosen + ' tiết)' : '' }}
+                  </option>
+                }
+              </select>
+              <p class="field-hint" id="gridSubject-hint">
+                Chọn từng môn rồi đánh dấu tiết của môn đó. Có thể đặt cho nhiều môn trước khi lưu.
+              </p>
+            </div>
+            <fieldset>
+              <legend>Các tiết của môn đang chọn</legend>
+              <app-slot-grid
+                [sessions]="current.sessions"
+                [selected]="gridSlots()"
+                (selectedChange)="chooseSubjectSlots($event)"
+              />
+            </fieldset>
+          }
+          @case ('SUBJECT_IDS') {
+            <fieldset>
+              <legend>Các môn</legend>
+              <div class="choices">
+                @for (subject of ruleSubjects(); track subject.id) {
+                  <label class="choice">
+                    <input
+                      type="checkbox"
+                      [checked]="subjectIds()?.includes(subject.id)"
+                      (change)="toggleSubject(subject.id, $any($event.target).checked)"
+                    />
+                    {{ subject.name }}
+                  </label>
+                }
+              </div>
+            </fieldset>
+          }
+          @case ('MAX_LESSONS_PER_DAY') {
+            <app-text-field
+              name="maxLessonsPerDay"
+              label="Số tiết tối đa mỗi ngày"
+              type="number"
+              [control]="form.controls.maxLessonsPerDay"
+              [error]="parameterError()"
+            />
+          }
+        }
+        @if (rule.parameterKind === 'SLOTS' || rule.parameterKind === 'SUBJECT_SLOTS') {
+          @if (current.sessions.length === 0) {
+            <p class="notice">
+              Học kỳ chưa có khung tiết học. Hãy
+              <a [routerLink]="['/semesters', current.id]">nhập khung tiết học</a> trước.
+            </p>
+          }
+        }
+        @if (rule.parameterKind !== 'MAX_LESSONS_PER_DAY' && parameterError()) {
+          <p class="field-error" role="alert">{{ parameterError() }}</p>
+        }
+      </app-edit-dialog>
+    }
+  }
+}

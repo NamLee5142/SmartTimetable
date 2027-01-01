@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SmartTimetable.Domain.Auditing;
+using SmartTimetable.Domain.Common;
 using SmartTimetable.Domain.Identity;
 using SmartTimetable.Infrastructure.Audit;
 using SmartTimetable.Infrastructure.Persistence;
@@ -15,7 +16,7 @@ public enum UserChangeResult
     /// <summary>Somebody else changed the account in the meantime.</summary>
     Conflict,
 
-    /// <summary>People cannot manage their own account, above all not their own roles.</summary>
+    /// <summary>People can change nothing of their own account here but the displayed name.</summary>
     OwnAccount,
 
     /// <summary>Without an active administrator nobody could manage accounts any more.</summary>
@@ -29,16 +30,32 @@ public sealed class UserService(
     AuditTrail audit,
     TimeProvider clock)
 {
+    /// <param name="search">A part of the username or of the displayed name, also without accents.</param>
     public async Task<(IReadOnlyList<User> Users, int Total)> ListAsync(
-        int skip, int take, CancellationToken cancellationToken)
+        string? search, int skip, int take, CancellationToken cancellationToken)
     {
-        var users = await context.Users.AsNoTracking()
+        var found = context.Users.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            // SQLite cannot ignore accents, and a school has at most a few hundred accounts
+            var names = await found
+                .Select(user => new { user.Id, user.Username, user.DisplayName })
+                .ToListAsync(cancellationToken);
+            var ids = names
+                .Where(item => SearchText.Contains(item.Username, search)
+                    || SearchText.Contains(item.DisplayName, search))
+                .Select(item => item.Id)
+                .ToList();
+            found = found.Where(user => ids.Contains(user.Id));
+        }
+
+        var users = await found
             .Include(user => user.Roles)
             .OrderBy(user => user.UsernameNormalized)
             .Skip(skip)
             .Take(take)
             .ToListAsync(cancellationToken);
-        return (users, await context.Users.CountAsync(cancellationToken));
+        return (users, await found.CountAsync(cancellationToken));
     }
 
     public Task<User?> FindAsync(long userId, CancellationToken cancellationToken) =>
@@ -97,14 +114,31 @@ public sealed class UserService(
             return Task.CompletedTask;
         }, cancellationToken);
 
-    public Task<UserChangeResult> ChangeRolesAsync(
+    public async Task<UserChangeResult> ChangeDetailsAsync(
         long actorId,
         long userId,
         int version,
+        string displayName,
         IReadOnlyCollection<string> roles,
-        CancellationToken cancellationToken) =>
-        ChangeAsync(actorId, userId, version, async user =>
+        CancellationToken cancellationToken)
+    {
+        // Roles that change after this check also change the version, so the save below refuses them
+        if (actorId == userId
+            && await FindAsync(userId, cancellationToken) is { } own
+            && !roles.ToHashSet().SetEquals(CodesOf(own)))
         {
+            return UserChangeResult.OwnAccount;
+        }
+
+        return await ChangeUncheckedAsync(userId, version, async user =>
+        {
+            if (user.DisplayName != displayName.Trim())
+            {
+                // Without the names: the audit log cannot be corrected later and so holds no personal names
+                user.DisplayName = displayName.Trim();
+                audit.Add(AuditActions.UserNameChanged, actorId, nameof(User), userId);
+            }
+
             var before = CodesOf(user);
             await SetRolesAsync(user, roles, cancellationToken);
             var after = CodesOf(user);
@@ -114,6 +148,7 @@ public sealed class UserService(
                 audit.Add(AuditActions.UserRolesChanged, actorId, nameof(User), userId, before, after);
             }
         }, cancellationToken);
+    }
 
     public Task<UserChangeResult> ResetPasswordAsync(
         long actorId, long userId, int version, string password, CancellationToken cancellationToken)
@@ -128,13 +163,15 @@ public sealed class UserService(
     }
 
     private async Task<UserChangeResult> ChangeAsync(
-        long actorId, long userId, int version, Func<User, Task> change, CancellationToken cancellationToken)
-    {
-        if (actorId == userId)
-        {
-            return UserChangeResult.OwnAccount;
-        }
+        long actorId, long userId, int version, Func<User, Task> change, CancellationToken cancellationToken) =>
+        actorId == userId
+            ? UserChangeResult.OwnAccount
+            : await ChangeUncheckedAsync(userId, version, change, cancellationToken);
 
+    /// <summary>The caller decides whether people may do this to their own account.</summary>
+    private async Task<UserChangeResult> ChangeUncheckedAsync(
+        long userId, int version, Func<User, Task> change, CancellationToken cancellationToken)
+    {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var user = await context.Users
             .Include(item => item.Roles)

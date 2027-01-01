@@ -57,6 +57,47 @@ public sealed class UserManagementTests : IDisposable
         await admin.GetAsync("/api/users?page=2147483647&pageSize=-1").AssertStatusAsync(HttpStatusCode.OK);
     }
 
+    [Theory]
+    [InlineData("nguyen duc", "gv01")]
+    [InlineData(" GV0", "gv01", "gv02")]
+    [InlineData("Lê", "gv02")]
+    [InlineData("nobody")]
+    public async Task Accounts_are_found_by_a_part_of_their_names(string search, params string[] expected)
+    {
+        using var admin = await _factory.SignInAsync("admin", RoleCodes.SystemAdmin);
+        (await Create(admin, "gv01", RoleCodes.Teacher)).Dispose();
+        (await Create(admin, "gv02", RoleCodes.Teacher)).Dispose();
+        await PutDetails(admin, await Find(admin, "gv01"), "Nguyễn Đức Ánh", RoleCodes.Teacher)
+            .AssertStatusAsync(HttpStatusCode.NoContent);
+        await PutDetails(admin, await Find(admin, "gv02"), "Lê Bình", RoleCodes.Teacher)
+            .AssertStatusAsync(HttpStatusCode.NoContent);
+
+        var page = await admin.GetFromJsonAsync<Page<UserDetails>>(
+            $"/api/users?pageSize=1&search={Uri.EscapeDataString(search)}");
+
+        Assert.Equal(expected.Length, page!.Total);
+        Assert.Equal(expected.Take(1), page.Items.Select(user => user.Username));
+    }
+
+    [Fact]
+    public async Task A_new_name_ends_no_session_and_is_audited_without_the_names()
+    {
+        using var admin = await _factory.SignInAsync("admin", RoleCodes.SystemAdmin);
+        using var manager = await _factory.SignInAsync("manager", RoleCodes.AcademicManager);
+        var user = await Find(admin, "manager");
+
+        await PutDetails(admin, user, " ", RoleCodes.AcademicManager)
+            .AssertProblemAsync(HttpStatusCode.BadRequest, "validation_failed");
+        await PutDetails(admin, user, " Trần Hoa ", RoleCodes.AcademicManager)
+            .AssertStatusAsync(HttpStatusCode.NoContent);
+
+        Assert.Equal("Trần Hoa", (await manager.GetFromJsonAsync<CurrentUser>("/api/auth/me"))!.DisplayName);
+        var log = Assert.Single((await Logs(manager, "?action=USER_NAME_CHANGED")).Items);
+        Assert.Null(log.OldValue);
+        Assert.Null(log.NewValue);
+        Assert.Equal(0, (await Logs(manager, "?action=USER_ROLES_CHANGED")).Total);
+    }
+
     [Fact]
     public async Task New_roles_apply_after_signing_in_again()
     {
@@ -84,6 +125,10 @@ public sealed class UserManagementTests : IDisposable
         await Post(admin, me, "deactivate").AssertProblemAsync(HttpStatusCode.Forbidden, "own_account");
         await Reset(admin, me, "some other password").AssertProblemAsync(HttpStatusCode.Forbidden, "own_account");
         Assert.Equal([RoleCodes.SystemAdmin], (await Find(admin, "admin")).Roles);
+
+        // Otherwise nobody could correct the name of the only administrator
+        await PutDetails(admin, me, "Lê An", RoleCodes.SystemAdmin).AssertStatusAsync(HttpStatusCode.NoContent);
+        Assert.Equal("Lê An", (await Find(admin, "admin")).DisplayName);
     }
 
     /// <summary>The first administrator was deactivated just after sending this change.</summary>
@@ -108,8 +153,8 @@ public sealed class UserManagementTests : IDisposable
             var users = scope.ServiceProvider.GetRequiredService<UserService>();
             Assert.Equal(
                 UserChangeResult.LastAdministrator,
-                await users.ChangeRolesAsync(
-                    formerId, last.Id, last.Version, [RoleCodes.Teacher], CancellationToken.None));
+                await users.ChangeDetailsAsync(
+                    formerId, last.Id, last.Version, "An", [RoleCodes.Teacher], CancellationToken.None));
         }
 
         await admin.GetAsync("/api/users").AssertStatusAsync(HttpStatusCode.OK);
@@ -224,7 +269,11 @@ public sealed class UserManagementTests : IDisposable
             .Items.Single(user => user.Username == username);
 
     private static Task<HttpResponseMessage> PutRoles(HttpClient admin, UserDetails user, params string[] roles) =>
-        admin.PutAsJsonAsync($"/api/users/{user.Id}/roles", new ChangeRolesRequest(roles, user.Version));
+        PutDetails(admin, user, user.DisplayName, roles);
+
+    private static Task<HttpResponseMessage> PutDetails(
+        HttpClient admin, UserDetails user, string displayName, params string[] roles) =>
+        admin.PutAsJsonAsync($"/api/users/{user.Id}", new ChangeUserRequest(displayName, roles, user.Version));
 
     private static Task<HttpResponseMessage> Post(HttpClient admin, UserDetails user, string action) =>
         admin.PostAsJsonAsync($"/api/users/{user.Id}/{action}", new VersionRequest(user.Version));

@@ -1,0 +1,116 @@
+<div class="page-head">
+  <h1>Giáo viên</h1>
+  <button type="button" class="primary" [disabled]="!teachers()" (click)="edit(null)">
+    Thêm giáo viên
+  </button>
+</div>
+@if (loading.message()) {
+  <p class="alert" role="alert">{{ loading.message() }}</p>
+}
+@if (editor.saved()) {
+  <p class="notice" role="status">{{ editor.saved() }}</p>
+}
+@if (teachers(); as all) {
+  @if (all.length > 0) {
+    <div class="filter">
+      <label for="search">Tìm theo mã, tên hoặc môn</label>
+      <input
+        id="search"
+        type="search"
+        autocomplete="off"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+      <p class="field-hint" role="status">{{ found().length }}/{{ all.length }} giáo viên</p>
+    </div>
+    <div class="scroll">
+      <table class="records">
+        <thead>
+          <tr>
+            <th scope="col">Mã</th>
+            <th scope="col">Họ và tên</th>
+            <th scope="col">Môn dạy</th>
+            <th scope="col">Tài khoản</th>
+            <th scope="col"><span class="hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (teacher of found(); track teacher.id) {
+            <tr [class.inactive]="!teacher.isActive">
+              <td>{{ teacher.code }}</td>
+              <td>
+                {{ teacher.fullName }}
+                @if (!teacher.isActive) {
+                  <small>Đã ngưng dùng</small>
+                }
+              </td>
+              <td>{{ subjectOf(teacher) }}</td>
+              <td>{{ teacher.username ?? 'Chưa có' }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="link"
+                  [attr.aria-label]="'Sửa giáo viên ' + teacher.code"
+                  (click)="edit(teacher)"
+                >
+                  Sửa
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p>Chưa có giáo viên nào.</p>
+  }
+}
+@if (editor.isOpen()) {
+  <app-edit-dialog
+    [title]="editor.record() ? 'Sửa giáo viên' : 'Thêm giáo viên'"
+    [submission]="editor.submission"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    (closed)="editor.close()"
+  >
+    <app-text-field
+      name="code"
+      label="Mã giáo viên"
+      hint="Ngắn gọn, không có khoảng trắng. Ví dụ: GV01"
+      [control]="form.controls.code"
+      [error]="editor.submission.fields()['code']"
+    />
+    <app-text-field
+      name="fullName"
+      label="Họ và tên"
+      [control]="form.controls.fullName"
+      [error]="editor.submission.fields()['fullName']"
+    />
+    <app-select-field
+      name="subjectId"
+      label="Môn dạy"
+      empty="Chọn môn"
+      [hint]="
+        subjectOptions().length === 0
+          ? 'Chưa có môn văn hóa. Hãy thêm ở mục Môn học trước.'
+          : 'Mỗi giáo viên dạy một môn, cho nhiều lớp.'
+      "
+      [options]="subjectOptions()"
+      [control]="form.controls.subjectId"
+      [error]="editor.submission.fields()['subjectId']"
+    />
+    <app-text-field
+      name="username"
+      label="Tên đăng nhập (không bắt buộc)"
+      hint="Tài khoản do quản trị viên tạo. Để trống nếu giáo viên chưa có tài khoản."
+      [control]="form.controls.username"
+      [error]="editor.submission.fields()['username']"
+    />
+    @if (editor.record()) {
+      <label class="choice">
+        <input type="checkbox" formControlName="isActive" />
+        Đang dùng
+      </label>
+    }
+  </app-edit-dialog>
+}

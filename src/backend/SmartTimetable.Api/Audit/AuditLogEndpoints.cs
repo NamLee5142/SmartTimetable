@@ -9,7 +9,7 @@ namespace SmartTimetable.Api.Audit;
 public static class AuditLogEndpoints
 {
     public static void MapAuditLogs(this IEndpointRouteBuilder api) => api
-        .MapGet("/audit-logs", async (
+        .MapGet("/audit-logs", (
             string? action,
             string? entityType,
             long? entityId,
@@ -20,8 +20,7 @@ public static class AuditLogEndpoints
             CancellationToken cancellationToken) =>
         {
             var filter = new AuditLogFilter(action, entityType, entityId, from?.UtcDateTime, until?.UtcDateTime);
-            var (entries, total) = await reader.ReadAsync(filter, page.Skip, page.Take, cancellationToken);
-            return new Page<AuditLogEntry>(entries, total);
+            return reader.ReadAsync(filter, page.Skip, page.Take, cancellationToken);
         })
         .RequirePermission(PermissionCodes.AuditRead);
 }
