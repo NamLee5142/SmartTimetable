@@ -4,7 +4,7 @@
 
 An offline-first application that helps a high school create, review and publish its weekly timetable.
 
-> **Status:** early development. First-run setup, login and role-based permissions work. The solver prototype creates valid timetables for generated schools of up to 80 classes. School data cannot be entered yet, so the application is not usable at a school.
+> **Status:** early development. The Academic Manager can enter school years, semesters, weekly periods, subjects, rooms, teachers, classes, teaching assignments, pinned lessons and school rules, and can read the audit log. Administrators manage accounts and roles. The solver prototype creates valid timetables for generated schools of up to 80 classes, but it is not connected to the entered data yet, so the application is not usable at a school.
 
 ## Planned features
 
@@ -111,7 +111,7 @@ dotnet run -c Release --project tests/SmartTimetable.Benchmarks -- 4
 | 1 | Solution setup and CI | Done |
 | 2 | Solver prototype and benchmark | Done |
 | 3 | Accounts and permissions | Done |
-| 4 | School data and teaching assignments | Planned |
+| 4 | School data and teaching assignments | Done |
 | 5 | Excel import | Planned |
 | 6 | Automatic scheduling | Planned |
 | 7 | Timetable editing | Planned |
