@@ -5,6 +5,7 @@ using SmartTimetable.Api.Academic;
 using SmartTimetable.Api.Audit;
 using SmartTimetable.Api.Authentication;
 using SmartTimetable.Api.Errors;
+using SmartTimetable.Api.Import;
 using SmartTimetable.Api.Logging;
 using SmartTimetable.Api.Users;
 using SmartTimetable.Infrastructure.Academic;
@@ -55,6 +56,7 @@ api.MapClasses();
 api.MapAssignments();
 api.MapPinnedLessons();
 api.MapSchoolRules();
+api.MapImports();
 
 await app.Services.MigrateDatabaseAsync();
 await app.RunAsync();
