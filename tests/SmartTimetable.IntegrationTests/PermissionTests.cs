@@ -30,6 +30,7 @@ public sealed class PermissionTests : IDisposable
         ["POST /api/semesters/{id:long}/pinned-lessons/by-subject"] = [RoleCodes.AcademicManager],
         ["GET /api/semesters/{id:long}/school-rules"] = [RoleCodes.AcademicManager],
         ["PUT /api/semesters/{id:long}/school-rules/{code}"] = [RoleCodes.AcademicManager],
+        ["POST /api/imports/preview"] = [RoleCodes.AcademicManager],
         ["GET /api/imports/template"] = [RoleCodes.AcademicManager],
         ["GET /api/audit-logs"] = [RoleCodes.AcademicManager],
         ["GET /api/school-years"] = [RoleCodes.AcademicManager],

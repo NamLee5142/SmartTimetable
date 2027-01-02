@@ -10,6 +10,7 @@ using SmartTimetable.Api.Logging;
 using SmartTimetable.Api.Users;
 using SmartTimetable.Infrastructure.Academic;
 using SmartTimetable.Infrastructure.Authentication;
+using SmartTimetable.Infrastructure.Import;
 using SmartTimetable.Infrastructure.Persistence;
 using SmartTimetable.Infrastructure.Storage;
 
@@ -22,6 +23,7 @@ builder.Services.AddLocalLogging();
 builder.Services.AddPersistence();
 builder.Services.AddAccounts();
 builder.Services.AddAcademic();
+builder.Services.AddImport();
 builder.Services.AddSessionCookie();
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(
     new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper, allowIntegerValues: false)));

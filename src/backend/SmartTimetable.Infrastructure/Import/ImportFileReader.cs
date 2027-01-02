@@ -27,6 +27,11 @@ public sealed class ImportFileReader(ILogger<ImportFileReader> logger)
         {
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true))
             {
+                if (archive.GetEntry("xl/vbaProject.bin") is not null)
+                {
+                    return Unreadable("macros_not_allowed");
+                }
+
                 if (archive.Entries.Sum(entry => entry.Length) > MaxUnpackedSize)
                 {
                     return Unreadable("file_too_large");
@@ -53,30 +58,30 @@ public sealed class ImportFileReader(ILogger<ImportFileReader> logger)
         var file = new ImportFile(
             ReadSheet(book, ImportLayout.Subjects, errors, row => new SubjectRow(
                 row.Number,
-                row.Text("Mã"),
-                row.Text("Tên"),
-                row.Choice("Loại", ImportLayout.SubjectKinds),
-                row.Choice("Phòng cần dùng", ImportLayout.RoomNeeds),
-                row.Text("Loại phòng"))),
+                row.Text(ImportColumns.Code),
+                row.Text(ImportColumns.Name),
+                row.Choice(ImportColumns.Kind, ImportLayout.SubjectKinds),
+                row.Choice(ImportColumns.RoomNeed, ImportLayout.RoomNeeds),
+                row.Text(ImportColumns.RoomType))),
             ReadSheet(book, ImportLayout.Rooms, errors, row => new RoomRow(
-                row.Number, row.Text("Mã"), row.Text("Tên"), row.Text("Loại phòng"))),
+                row.Number, row.Text(ImportColumns.Code), row.Text(ImportColumns.Name), row.Text(ImportColumns.RoomType))),
             ReadSheet(book, ImportLayout.Teachers, errors, row => new TeacherRow(
-                row.Number, row.Text("Mã"), row.Text("Họ và tên"), row.Text("Mã môn"))),
+                row.Number, row.Text(ImportColumns.Code), row.Text(ImportColumns.FullName), row.Text(ImportColumns.SubjectCode))),
             ReadSheet(book, ImportLayout.Classes, errors, row => new ClassRow(
                 row.Number,
-                row.Text("Tên lớp"),
-                row.WholeNumber("Khối"),
-                row.Text("Mã GVCN"),
-                row.Text("Mã phòng cố định"),
-                row.Choice("Buổi học", ImportLayout.Sessions))),
+                row.Text(ImportColumns.ClassName),
+                row.WholeNumber(ImportColumns.Grade),
+                row.Text(ImportColumns.HomeroomTeacher),
+                row.Text(ImportColumns.HomeRoom),
+                row.Choice(ImportColumns.Sessions, ImportLayout.Sessions))),
             ReadSheet(book, ImportLayout.Assignments, errors, row => new AssignmentRow(
                 row.Number,
-                row.Text("Tên lớp"),
-                row.Text("Mã môn"),
-                row.Text("Mã giáo viên"),
-                row.WholeNumber("Số tiết mỗi tuần"),
-                row.WholeNumber("Số cặp tiết đôi"),
-                row.WholeNumber("Tối đa tiết mỗi ngày"))));
+                row.Text(ImportColumns.ClassName),
+                row.Text(ImportColumns.SubjectCode),
+                row.Text(ImportColumns.TeacherCode),
+                row.WholeNumber(ImportColumns.LessonsPerWeek),
+                row.WholeNumber(ImportColumns.DoublePeriods),
+                row.WholeNumber(ImportColumns.MaxPerDay))));
         return new ImportReadResult(file, errors);
     }
 

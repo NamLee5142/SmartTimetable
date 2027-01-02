@@ -159,6 +159,10 @@ public sealed class ImportFileTests
     }
 
     [Fact]
+    public void Files_with_macros_are_refused() =>
+        Assert.Equal("macros_not_allowed", ErrorOf(Zip(10, "xl/vbaProject.bin")));
+
+    [Fact]
     public void Files_that_are_too_large_are_refused()
     {
         Assert.Equal("file_too_large", ErrorOf(new byte[ImportFileReader.MaxFileSize + 1]));
@@ -211,11 +215,11 @@ public sealed class ImportFileTests
         }
     }
 
-    private static byte[] Zip(int size)
+    private static byte[] Zip(int size, string name = "x")
     {
         using var file = new MemoryStream();
         using (var archive = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: true))
-        using (var entry = archive.CreateEntry("x").Open())
+        using (var entry = archive.CreateEntry(name).Open())
         {
             entry.Write(new byte[size]);
         }
