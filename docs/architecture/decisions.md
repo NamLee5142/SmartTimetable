@@ -475,7 +475,7 @@ Support import with a preview and errors for each row, then save everything in o
 **Consequences**
 
 - Import must apply the same rules as the API.
-- A library is needed. ClosedXML is proposed but not yet approved.
+- ClosedXML reads and writes the files (approved 2027-01-02). It is MIT-licensed, works offline and does not need Microsoft Excel.
 - Uploaded files need limits on type and size.
 
 <a id="adr-019"></a>
